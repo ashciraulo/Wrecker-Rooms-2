@@ -1,50 +1,54 @@
-extends SceneTree
+extends Node
 
-func _initialize():
-	call_deferred("capture")
+func _ready():
+	run.call_deferred()
 
-func shot(name):
-	await process_frame
+func shot(room, name, pos, look):
+	room.player.global_position = pos
+	room.player.rotation.y = 0
+	room.player.camera.look_at(look)
+	room.sync_areas()
+	await get_tree().physics_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://build/"+name+".png")
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://build/"+name+".png")
 
-func capture():
-	var game = load("res://main.tscn").instantiate()
-	game.save_path = "user://capture.json"
-	root.add_child(game)
-	await shot("title")
-	game.start()
-	await shot("start")
-	game.speech_time = 0
-	game.player.position = Vector3(-1.1,.01,1.65)
-	game.camera.look_at(Vector3(-1.91,.46,1.23))
-	await physics_frame
-	Input.action_press("strip")
-	game.interact(1.45)
-	game.interact(.56)
-	await shot("wheel")
-	for i in 3:
-		game.interact(1.45)
-	Input.action_release("strip")
-	await physics_frame
-	await shot("release")
-	game.speech_time = 0
-	await create_timer(.32).timeout
-	game.camera.look_at(game.world.parts[0].global_position)
-	game.use_requested = true
-	await physics_frame
-	await physics_frame
-	assert(game.s.cargo==[0])
-	game.player.position = Vector3(0,.01,-2.65)
-	game.camera.look_at(Vector3(0,1.67,-5.95))
-	await create_timer(.4).timeout
-	await shot("carry")
-	game.toss_requested = 2
-	await create_timer(.64).timeout
-	await shot("payout")
-	game.player.position = Vector3(0,.01,1.3)
-	game.camera.look_at(Vector3(0,1,-6))
-	await physics_frame
-	await shot("hopper")
-	await create_timer(2).timeout
-	quit()
+func run():
+	GameState.autosave_enabled = false
+	Prop.muted = true
+	var w := Workshop.new()
+	w.use_save = false
+	add_child(w)
+	await get_tree().process_frame
+	GameState.start_shift()
+	GameState.bump_stat(&"delivered")
+	var hall = w.find_children("*","TimeHall",true,false)[0]
+	hall._physics_process(5.0)
+	await shot(w,"hall",Vector3(0,.05,-6),Vector3(0,1.54,-26))
+	await shot(w,"workshop",Vector3(-1,.05,5.6),Vector3(1,1,-3))
+	await shot(w,"doors",Vector3(5,.05,.45),Vector3(10,1.6,-3))
+	await shot(w,"chute",Vector3(-3.5,.05,2.5),Vector3(-5.75,1.45,8))
+	await shot(w,"back_lot",Vector3(-284,.1,2),Vector3(-300,2,0))
+	for a in w.areas:
+		var pos := Vector3(-2.4,.06,13)
+		var target := Vector3(1,1.55,-3)
+		match a.area_id:
+			&"wash_bay": pos = Vector3(6,.05,10)
+			&"undercroft":
+				pos = Vector3(-14,.05,0)
+				target = Vector3(4,1.5,2)
+			&"assembly": pos = Vector3(-6,.05,6)
+		await shot(w,a.area_id,a.to_global(pos),a.to_global(target))
+		if a is Annex:
+			await shot(w,a.stat_prefix+"_aisle",a.to_global(Vector3(-14,.05,-.6)),a.to_global(Vector3(12,1.5,1.25)))
+	var terminal := w.get_area(&"departures") as Annex
+	terminal.call_train()
+	await get_tree().create_timer(3.65).timeout
+	await shot(w,"platform",terminal.to_global(Vector3(-3,.05,-9)),terminal.to_global(Vector3(0,2.65,-17)))
+	Input.action_release(&"interact")
+	var key := InputEventKey.new()
+	key.keycode = KEY_TAB
+	key.pressed = true
+	Input.parse_input_event(key)
+	await shot(w,"register",Vector3(-1,.05,5.6),Vector3(1,1,-3))
+	get_tree().quit()

@@ -1,231 +1,181 @@
-extends SceneTree
+extends Node
 
-const Shift = preload("res://shift.gd")
-const PATH = "user://receiving-test.json"
-var failures := 0
 var checks := 0
+var failures := 0
+var world: Workshop
 
-func check(ok, message):
+func check(ok: bool,what: String):
 	checks += 1
 	if not ok:
 		failures += 1
-		printerr("FAIL ", message)
+		printerr("FAIL ",what)
 
-func strip(s,id):
-	for index in Shift.Bolts.mounts(id%12).size():
-		if not s.wind(id,index,s.duration()):
-			return false
-	return id in s.loose
+func _ready():
+	run.call_deferred()
 
-func route(upgrades):
-	var s = Shift.new()
-	check(not s.purchase("dual") and not s.purchase("trolley") and not s.purchase("door"),"insufficient funds")
-	check(not strip(s,10) and not strip(s,11),"bonnet")
-	check(not strip(s,24),"future lot")
-	check(not s.wind(0,0,.65),"short work")
-	for car in [1,0,2,3]:
-		for idx in 12:
-			var id = car*12+idx
-			if idx==10:
-				check(not strip(s,id+1),"battery prerequisite")
-			check(strip(s,id),"strip %s"%id)
-			check(not strip(s,id),"duplicate strip")
-			if s.cargo.size()==s.capacity():
-				check(not s.collect(id),"full load")
-				var pay = s.deposit()
-				check(pay==10*s.capacity(),"payout")
-				check(s.deposit()==0,"empty deposit")
-			if id==13:
-				check(s.save(PATH),"mid-car save")
-				s = Shift.restore(PATH)
-				check(s and s.cargo==[12] and s.loose==[13],"reload loose and cargo")
-				check(is_equal_approx(s.turn(0,0),.65/1.45),"partial bolt saved")
-				check(s.drop()==12 and s.collect(12),"drop and recover")
-			check(s.collect(id) and not s.collect(id),"claim once")
-			if id==14 and upgrades:
-				check(s.deposit()==30,"first payout")
-				check(s.purchase("dual") and s.tool=="dual","dual spanners")
-				check(not s.purchase("dual"),"repeat purchase")
-		check(s.deposit()==s.capacity()*10+30,"shell")
-		check(s.deposit()==0,"no duplicate bonus")
-		if car==1 and upgrades:
-			check(s.purchase("trolley") and s.capacity()==4,"trolley")
-		if car==0:
-			check(s.changing() and not s.purchase("door"),"signed order")
-			check(s.save(PATH),"save change")
-			s = Shift.restore(PATH)
-			check(s.changing() and s.bank.size()==24,"reload change")
-			s.advance()
-			s.advance()
-			s.witnessed = true
-			check(s.lot==2 and not s.changing(),"one change")
-	check(s.purchase("door") and not s.purchase("door"),"door")
-	check(s.cash==(280 if upgrades else 400),"balance")
-	check(s.save(PATH) and s.save(PATH),"rotate")
-	var f = FileAccess.open(PATH,FileAccess.WRITE)
-	f.store_string("{")
-	f.close()
-	var recovered = Shift.restore(PATH)
-	check(recovered and recovered.bank==s.bank and recovered.bought==s.bought and recovered.cash==s.cash and recovered.witnessed,"backup")
-
-func test_bolts():
-	var s = Shift.new()
-	var count = 0
-	for part in 12:
-		count += Shift.Bolts.mounts(part).size()
-	check(count==42,"42 fasteners per hatch")
-	check(s.wind(0,2,s.duration()),"wind rear lug")
-	check(not s.wind(0,2,s.duration()),"removed lug cannot repeat")
-	check(not s.wind(0,1,.4),"incomplete turn")
-	check(s.save(PATH),"save working wheel")
-	var restored = Shift.restore(PATH)
-	check(restored and restored.turn(0,2)==1 and restored.turn(0,1)>0,"restore individual lugs")
-	check(restored.wind(0,1,1.06) and restored.wind(0,0,1.45) and restored.wind(0,3,1.45),"finish partial wheel")
-	check(restored.turns.is_empty() and restored.loose==[0],"retire progress after release")
-	restored.save(PATH)
-	var old = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	old.version = 1
-	old.erase("turns")
-	old.erase("tool")
-	var f = FileAccess.open(PATH,FileAccess.WRITE)
-	f.store_string(JSON.stringify(old))
-	f.close()
-	restored = Shift.restore(PATH)
-	check(restored and restored.loose==[0] and restored.tool=="single","v1 migration")
-
-func _initialize():
-	call_deferred("run")
+func sample(host: Node3D,kind: StringName,where: Vector3) -> Part:
+	var car := world.car_def(kind)
+	var p := Part.create(car.parts[0],Color.WHITE,kind)
+	host.add_child(p)
+	p.global_position = where
+	p.source_area = Workshop.area_id_at(where)
+	p.make_loose()
+	return p
 
 func run():
-	test_bolts()
-	route(false)
-	route(true)
-	var game = load("res://main.tscn").instantiate()
-	game.save_path = PATH
-	root.add_child(game)
-	game.start()
-	await physics_frame
-	await physics_frame
-	check(game.sound.cues.size()==13,"audio cues")
-	Input.action_press("forward")
-	for i in 12:
-		await physics_frame
-	Input.action_release("forward")
-	check(game.player.position.z<5.4,"walk")
-	game.menu("pause")
-	var pos = game.player.position
-	await physics_frame
-	check(game.player.position==pos,"pause")
-	game.menu("play")
-	for bay in 2:
-		var x = -2.95+bay*5.9
-		for idx in 12:
-			var id = bay*12+idx
-			var target = game.world.parts[id]
-			var p = target.global_position
-			var eye = Vector3(p.x,1.6,2.87 if p.z>0 else -2.87)
-			if idx<6:
-				eye = Vector3(x+sign(p.x-x)*2.05,1.6,p.z)
-			if idx==0:
-				check(game.trace(Vector3(x-1.3,1.6,p.z),p)!=target,"car occlusion")
-			if idx==6:
-				check(game.trace(eye,game.world.parts[bay*12+10].global_position)==target,"bonnet blocks battery")
-			game.player.position = eye-Vector3.UP*1.6
-			game.camera.look_at(p)
-			await physics_frame
-			check(game.trace(eye,p)==target,"reach %s"%id)
-			Input.action_press("strip")
-			if id==0:
-				for frame in 42:
-					await physics_frame
-				Input.action_release("strip")
-				await physics_frame
-				var partial = game.progress
-				check(partial>.4 and partial<.6,"partial wind")
-				await physics_frame
-				check(game.progress==partial,"release keeps work")
-				Input.action_press("strip")
-				for frame in 49:
-					await physics_frame
-				check(game.s.attached(id) and game.bolts.heads[id].size()==3,"one bolt removed")
-			if id==3:
-				game.action("dual")
-				check(game.s.tool=="dual","equip dual")
-			for turn in 8:
-				if not game.s.attached(id):
-					break
-				game.interact(game.s.duration())
-				if id==3 and turn==0:
-					check(game.bolts.heads[id].size()==2,"two bolts per stroke")
-			Input.action_release("strip")
-			await physics_frame
-			check(id in game.s.loose,"hold to strip %s"%id)
-			if id not in game.s.loose:
+	GameState.autosave_enabled = false
+	Prop.muted = true
+	GameState.reset()
+	check(GameState.quota_sets.size()==35,"seven sets of five")
+	# Validate actual catalogue prerequisites as each quota is offered.
+	GameState.cash = 99999999
+	for index in GameState.quota_sets.size():
+		GameState.quota_index = index
+		var q = GameState.current_quota()
+		for t in q.tasks:
+			if not t.stat.begins_with("owned."):
 				continue
-			var loose = game.world.parts[id]
-			check(loose is RigidBody3D,"pickup physics")
-			if idx==0:
-				for j in 75:
-					await physics_frame
-				check(loose.position.y>0 and loose.position.y<.5,"lands on floor")
-				loose.position.y = -1
-				await physics_frame
-				check(loose.position.y>=0,"out of bounds recovery")
-			game.player.position = Vector3(loose.position.x,0,loose.position.z+.48)
-			game.camera.look_at(loose.position)
-			game.use_requested = true
-			await physics_frame
-			check(id in game.s.cargo,"E collect %s"%id)
-			if game.s.cargo.size()==3:
-				game.player.position = Vector3(0,0,-4.2)
-				game.camera.look_at(Vector3(0,.8,-5.95))
-				game.use_requested = true
-				await physics_frame
-				check(game.s.cargo.is_empty(),"E deposit")
-	check(game.s.changing(),"gameplay transition")
-	check(game.world.shells[0].has_meta("lower") and game.world.shells[1].has_meta("lower"),"clear both lifts")
-	game.change_time = .01
-	await physics_frame
-	check(game.s.lot==2 and game.world.parts.has(47),"second lot spawned")
-	check(game.world.shells[0].position.y<0,"lot rises from floor")
-	game.player.position = Vector3(-1.65,0,-4.4)
-	game.camera.look_at(game.world.figure.position+Vector3.UP*1.4)
-	game.speech_time = 0
-	await physics_frame
-	check(game.s.witnessed and game.world.figure.visible,"sighting in view")
-	game.sight_time = .001
-	await physics_frame
-	check(not game.world.figure.visible,"retire sighting")
-	for id in range(24,48):
-		strip(game.s,id)
-		game.s.collect(id)
-		if game.s.cargo.size()==3:
-			game.s.deposit()
-	game.action("ratchet")
-	check(game.s.tool=="ratchet" and game.s.duration()==.54,"ratchet bought")
-	game.player.position = Vector3(0,0,-7)
-	game.camera.look_at(Vector3(0,1,-9))
-	game.use_requested = true
-	await physics_frame
-	check(game.s.cash==220 and "door" in game.s.bought,"release door")
-	await create_timer(2.1).timeout
-	check(game.mode=="end","end at threshold")
-	game.start()
-	await physics_frame
-	check(game.s.cash==0 and not game.s.witnessed and game.s.bank.is_empty(),"reset shift")
-	for id in [0,1]:
-		strip(game.s,id)
-		game.s.collect(id)
-	game.world.populate(game.s)
-	game.bolts.build(game.world,game.s)
-	game.show_load()
-	game.player.position = Vector3(0,.01,-2.65)
-	game.camera.look_at(Vector3(0,1.67,-5.95))
-	game.toss_requested = 2
-	for frame in 52:
-		await physics_frame
-	check(game.s.bank==[1] and game.s.cargo==[0] and game.s.cash==10,"throw lands and banks only thrown part")
-	check(game.s.deposit(1)==0,"no double pay on throw")
-	await create_timer(1.8).timeout
+			var id := StringName(t.stat.trim_prefix("owned."))
+			var item := GameState.get_item(id)
+			check(item!=null and item in GameState.shop_items(),"unlock %s at %s"%[id,index])
+			while GameState.level(id)<t.target:
+				if not GameState.buy(id):
+					check(false,"level %s"%id)
+					break
+	GameState.reset()
+	world = Workshop.new()
+	world.use_save = false
+	add_child(world)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	check(world.find_children("*","Chute",true,false).size()==1,"one intake")
+	check(world.areas.size()==5,"five annex doors plus the original Back Lot")
+	for i in 5:
+		var door := world.get_node("Branch"+str(i+3)) as AreaDoor
+		var area := world.areas[i]
+		check(not door.is_open(),"locked "+str(i))
+		check(world.area_at(door.target_pos)==area.area_id,"destination "+area.display_name)
+		var returns := area.find_children("*","AreaDoor",true,false)
+		check(returns.size()==1 and world.area_at(returns[0].target_pos)==&"workshop","return "+area.display_name)
+		check(area.chute==world.chute,"no secondary receiver")
+		check(area.cars.size()>0 and area.cars[0]!=null,"cars at "+area.display_name)
+		var eye := door.global_position+door.global_basis.z*1.2+Vector3.UP*1.5
+		var query := PhysicsRayQueryParameters3D.create(eye,eye-door.global_basis.z*1.8,Greybox.LAYER_WORLD)
+		var hit := world.get_world_3d().direct_space_state.intersect_ray(query)
+		check(not hit.is_empty() and hit.collider.get_parent()==door,"door reachable "+area.display_name)
+	GameState.cash = 10000000
+	for id in [&"back_lot_key",&"wash_bay_key",&"undercroft_key",&"records_key",&"departures_key",&"assembly_key",&"yard_gofer",&"wash_gofer",&"under_gofer",&"line_gofer",&"annex_gofer"]:
+		check(GameState.buy(id),String(id))
+	GameState.start_shift()
+	world.hud.refresh_directory()
+	check(world.hud.rows[0].text.contains("YOU ARE HERE") and world.hud.rows[6].text.contains("OPEN"),"directory")
+	var test_car: Car = world.cars[0]
+	var first: Part = test_car.parts[&"wheel_fl"]
+	first.bolts[0].work(1)
+	first.bolts[1].work(.35)
+	var before := GameState.get_stat(&"bolts")
+	var copy := Car.new()
+	add_child(copy)
+	copy.build(test_car.def)
+	copy.restore_turns(JSON.parse_string(JSON.stringify(test_car.save_state())).turns)
+	var same: Part = copy.parts[&"wheel_fl"]
+	check(same.bolts[0].removed and same.bolts[0].collision_layer==0 and is_equal_approx(same.bolts[1].progress,.35),"bolt restoration")
+	check(GameState.get_stat(&"bolts")==before,"no duplicate bolt credit")
+	copy.queue_free()
+	var branch := world.get_node("Branch5") as AreaDoor
+	branch.interact(world.player)
+	await get_tree().create_timer(1.2).timeout
+	check(world.player_area()==&"records" and world.player.input_enabled,"walk through 05")
+	var parcel := sample(world,&"old_saloon",world.player.global_position+Vector3.UP*.3)
+	check(world.player.pick_up(parcel),"carry home")
+	world.get_area(&"records").find_children("*","AreaDoor",true,false)[0].interact(world.player)
+	await get_tree().create_timer(1.2).timeout
+	check(world.player_area()==&"workshop" and world.player.held.has(parcel),"carry through return")
+	world.chute.interact(world.player)
+	await get_tree().create_timer(.4).timeout
+	check(GameState.get_stat(&"records_earned")==parcel.def.value,"manual sale credits records")
+	var yard := world.back_lot
+	var bots: Array = [yard.gofers[0]]
+	for a in world.areas:
+		bots.append(a.gofers[0])
+	for g in bots:
+		g.set_physics_process(false)
+	for g in bots:
+		var room = g.workshop
+		var prefix: String = "yard" if room is BackLot else room.stat_prefix
+		var origin: Vector3 = g.home+Vector3.UP*.35
+		var part := sample(room,&"saloon",origin)
+		var value := part.def.value
+		var earnings := GameState.get_stat(prefix+"_earned")
+		var money := GameState.cash
+		g._find_work()
+		check(g.target==part,"claim "+prefix)
+		for step in 600:
+			if g.state!=Gofer.State.FETCH:
+				break
+			g._physics_process(.05)
+		check(g.state==Gofer.State.CROSS and g.cargo==part,"loaded "+prefix)
+		var saw_hub := false
+		for frame in 1500:
+			g._physics_process(.05)
+			if g.state==Gofer.State.DELIVER and world.player_area()==world.area_at(g.global_position):
+				saw_hub = true
+			if g.state==Gofer.State.RETURN:
+				break
+		check(saw_hub and g.state==Gofer.State.RETURN,"physical crossing "+prefix)
+		await get_tree().create_timer(.4).timeout
+		check(part.consumed and GameState.cash==money+value,"pay "+prefix)
+		world.chute.consume(part)
+		check(GameState.cash==money+value and GameState.get_stat(prefix+"_earned")==earnings+value,"credit once "+prefix)
+		for frame in 500:
+			g._physics_process(.05)
+			if g.state==Gofer.State.IDLE:
+				break
+		check(g.state==Gofer.State.IDLE and world.area_at(g.global_position)==part.source_area,"return bot "+prefix)
+	var wash := world.get_area(&"wash_bay")
+	var wheel: Part = wash.cars[0].parts.values()[0]
+	for b in wheel.bolts:
+		b.work(1)
+	check(not wheel.attached and wheel.source_area==&"wash_bay","detached part origin")
+	await get_tree().create_timer(.55).timeout
+	check(world.player.pick_up(wheel),"manual pickup")
+	var snapshot := world.get_save_state()
+	check(snapshot.loose.any(func(p):return p.source=="wash_bay"),"carried part save retains origin")
+	world.player.transmit_load()
+	check(world.player.held.size()==1,"warp locked")
+	GameState.buy(&"relay")
+	var prior := GameState.get_stat(&"wash_earned")
+	world.player.transmit_load()
+	check(wheel.consumed and GameState.get_stat(&"wash_earned")==prior+wheel.def.value,"manual warp")
+	var g: Gofer = bots[0]
+	var pkg := sample(yard,&"saloon",g.global_position+Vector3.UP*.25)
+	g._find_work()
+	g._physics_process(.01)
+	await get_tree().create_timer(.35).timeout
+	check(pkg.consumed and g.state==Gofer.State.IDLE and GameState.get_stat(&"transfers")==2,"robot warp skips journey")
+	for room in world.areas:
+		if room is Annex:
+			world.player.global_position = room.to_global(Vector3(30.2,.05,0))
+			world.sync_areas()
+			room._physics_process(.05)
+			check(room.crossed==1 and room.to_local(world.player.global_position).x<0,"loop "+room.stat_prefix)
+			for n in 3:
+				var pad = room.terminals[room.wanted()].get_meta("interact_target")
+				pad.interact(world.player)
+				check(room.counter()==n,"stamp waits for cleared shells")
+				GameState.stats[room.stat_prefix+"_crushed"] = [1,10,23][n]
+				pad.interact(world.player)
+				check(room.counter()==n+1,"stamp "+room.stat_prefix)
+			world.player.global_position = Vector3.ZERO
+			world.sync_areas()
+	var hall := world.find_children("*","TimeHall",true,false)[0] as TimeHall
+	world.player.position.z = -32.5
+	hall._physics_process(.01)
+	check(is_equal_approx(world.player.position.z,-16.5),"repeat corridor")
+	GameState.clock_out()
+	check(GameState.save_game("user://night-test.json"),"save")
+	var loaded := GameState.load_game("user://night-test.json")
+	check(loaded.world.has("departures") and loaded.world.has("records") and GameState.owns(&"relay"),"restore night shift")
+	check(GameState.get_stat(&"records_verified")==3,"persist records")
 	print("%d checks, %d failures"%[checks,failures])
-	quit(int(failures>0))
+	get_tree().quit(int(failures>0))

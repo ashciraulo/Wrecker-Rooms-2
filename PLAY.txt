@@ -1,37 +1,39 @@
-WRECKER ROOMS    /    01 RECEIVING
-Windows x64 prototype
+WRECKER ROOMS   /   NIGHT SHIFT                                      0.3
 
-Extract the whole ZIP. Keep WreckerRooms.pck next to WreckerRooms.exe.
-Launch the EXE, then select New shift or Continue shift.
+Extract the entire folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
+Run WreckerRooms.exe for the campaign. This edition has its own save.
 
-WASD         Walk
-Shift        Run
-Mouse        Look
-Hold LMB     Wind out the nearest bolt and continue on the same part
-RMB          Throw the most recent pickup
-1 / 2 / 3    Equip spanner, dual spanners or ratchet (scroll to cycle)
-E            Collect one nearby part, deposit a load, use the store or open the door
-Q            Drop the last part
-R            Move loose parts to Recovery, left of the hopper
-Tab          Hold to view the manifest
-Esc          Pause, resume or leave the store
+First shift
+  Press E at the time clock, then turn around. Try a wheel. Hold the left
+  mouse button over a fastener until it pops, then move to the next one.
+  When the wheel drops, pick it up with E. Return to the wall with the clock.
+  Feed the load into the striped Chute with E or throw it in.
+  Hold E on a stripped shell to clear the bay. Follow the goals at top right.
 
-Try a wheel in either bay. Pick up three parts, then follow the centre drain
-to the yellow hopper. Spend your first $30 at the tool counter to its right
-or keep the money. Remove the bonnet before the battery and the battery
-before the engine. Take each load to the hopper, including the final part.
+  Clock out at the time clock to save. Hold E to clock out early. Use the
+  catalogue between shifts, then clock in again. A failed or abandoned
+  shift can cost you that shift's work. Follow the posted rules.
 
-Let go mid-turn and come back to the same bolt to resume. The gold ring
-tracks the current turn. The outer segments count completed bolts.
-Dual spanners turn two bolts together. The ratchet works one bolt faster.
-The trolley adds a fourth slot and cancels the weight penalty.
+One Chute
+  The Back Lot is behind the Workshop shelf. Doors 03 through 07 share the
+  opposite wall. All six branches lead straight home. Parts earn credit for
+  their room of origin. Gofers fetch and carry parts through the doors.
+  Upgrade their motors and lifting forks. Freight warp in the Wash Bay
+  catalogue lets them send loads immediately. Press V to send yours.
 
-For a throw, stand about three metres from the hopper and aim at its
-cash display. Misses are recoverable. E at the hopper banks all cargo.
+Controls
+  WASD move     Shift run     Space jump     Mouse look
+  LMB unbolt    E use         Q drop         RMB throw
+  1-6 or scroll tools         R / T purchased power-ups
+  Hold Tab for the floor register and time spent on shift in each room
+  Esc pause     F11 fullscreen               H toggle hints and goals
 
-After two lots, use the Fleet Service shutter behind the hopper.
-The prototype ends when the shutter opens.
+Inspection shift
+  Run Tour.bat for a separate session with keys, tools and crews.
+  This mode never reads or writes campaign progress. Close to exit.
+  F1 Workshop     F2 Back Lot    F3 Wash Bay    F4 Undercroft
+  F5 Records      F6 Departures  F7 Assembly    F8 toggle freight warp
+  Try a wheel with the spanner (1), dual ratchets (4) and rattle gun (5).
+  Walk straight down the centre corridor. Turn around when ready.
 
-Progress autosaves locally. Continue starts you near the entrance and
-puts uncollected parts in Recovery. New shift replaces the current shift.
-This build is unsigned. Godot licence and credits are in Godot-Notices.txt.
+Includes flickering lights, sudden sounds and horror sequences.
