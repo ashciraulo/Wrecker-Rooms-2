@@ -48,6 +48,8 @@ func run():
 	add_child(world)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	world.player._update_target()
+	check(world.player.get_target() is WorkshopProps.TimeClock, "clock in from spawn")
 	check(world.find_children("*","Chute",true,false).size()==1,"one intake")
 	check(world.areas.size()==5,"five annex doors plus the original Back Lot")
 	for i in 5:
@@ -177,5 +179,28 @@ func run():
 	var loaded := GameState.load_game("user://night-test.json")
 	check(loaded.world.has("departures") and loaded.world.has("records") and GameState.owns(&"relay"),"restore night shift")
 	check(GameState.get_stat(&"records_verified")==3,"persist records")
+	var saved := FileAccess.get_file_as_string("user://night-test.json")
+	GameState.tour = true
+	GameState.reset()
+	world._start_tour()
+	check(GameState.shift_active and GameState.owns(&"rattle_gun"), "inspection equipment")
+	GameState.save_game("user://night-test.json")
+	GameState.delete_save("user://night-test.json")
+	check(GameState.load_game("user://night-test.json").is_empty() and saved == FileAccess.get_file_as_string("user://night-test.json"), "inspection save isolation")
+	for key in [KEY_F8,KEY_F8,KEY_F5,KEY_F6,KEY_F1]:
+		var prev := GameState.owns(&"relay")
+		var ev := InputEventKey.new()
+		ev.keycode = key
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+		var up := ev.duplicate()
+		up.pressed = false
+		Input.parse_input_event(up)
+		if key == KEY_F8:
+			check(prev != GameState.owns(&"relay"),"tour freight toggle")
+		else:
+			await get_tree().create_timer(1.25).timeout
+			check(world.player_area()=={KEY_F5:&"records", KEY_F6:&"departures", KEY_F1:&"workshop"}[key],"tour travel "+str(key))
 	print("%d checks, %d failures"%[checks,failures])
 	get_tree().quit(int(failures>0))

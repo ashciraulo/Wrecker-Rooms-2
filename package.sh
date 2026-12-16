@@ -12,7 +12,7 @@ mkdir -p "$out"
 "$godot_bin" --headless --script tests/notices.gd
 cp PLAY.txt CREDITS.md "$out"
 sed 's/$/\r/' Tour.bat > "$out/Tour.bat"
-git rev-parse HEAD > "$out/REVISION.txt"
+(git rev-parse HEAD 2>/dev/null || echo "Night Shift source archive") > "$out/REVISION.txt"
 cd "$out"
 zip -q -9 ../WreckerRooms-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt Tour.bat CREDITS.md Godot-Notices.txt REVISION.txt
 unzip -t ../WreckerRooms-Windows-x64.zip

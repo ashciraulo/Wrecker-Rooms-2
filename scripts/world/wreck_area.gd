@@ -1,16 +1,16 @@
 class_name WreckArea
 extends Node3D
-## Base for the areas past the Back Lot (3 Wash Bay, 4 Undercroft, 5 Assembly). Each one is
+## Base for the areas past the Back Lot (Workshop doors 03 to 07). Each one is
 ## built far from the Workshop, as a child of it, and reached through an AreaDoor. Subclasses
 ## set the config vars in _init() (or _configure()), then build their geometry in _build(),
-## creating at least `chute` (with add_hub()) and filling `bays`.
+## calling add_hub() and filling `bays`.
 ##
 ## What this base gives every area:
 ##   - its own WorldEnvironment, optional key light, post-process grade and ambience, swapped
 ##     in by Workshop.sync_areas() while the player is inside (see sync_player_area)
 ##   - bays of cars: spawn, an arrival animation (override _arrive), respawn after crushing
 ##   - area Gofers (one per level of gofer_upgrade), using the Gofer interface below
-##   - its own Chute, quota board, time clock and catalogue (add_hub), so the player never
+##   - a shared Chute reference, local quota board, time clock and catalogue (add_hub), so the player never
 ##     has to walk back to the Workshop to clock out or shop
 ##   - stats: <stat_prefix>_earned, <stat_prefix>_crushed, <stat_prefix>.<category>
 ##   - save/restore of its bays (plus anything _save_extra/_restore_extra add)
@@ -119,8 +119,7 @@ func _on_player_inside(_inside: bool) -> void:
 	pass
 
 
-## The Chute, a quota board, the time clock and a catalogue, in area space. The Chute
-## faces `facing` (radians about Y); the board, clock and terminal are placed relative to it.
+## Place the local facilities relative to the return sign, facing into the room.
 func add_hub(chute_pos: Vector3, facing: float) -> void:
 	chute = workshop.chute
 	var signpost := Greybox.label(self,"NO LOCAL INTAKE\nRETURN TO WORKSHOP",chute_pos + Vector3.UP*1.63,.005,Color("ffeeae"),36,2.45)
@@ -292,6 +291,9 @@ func sync_gofers() -> void:
 
 
 func gofer_drop_point() -> Vector3:
+	for child in get_children():
+		if child is AreaDoor:
+			return child.global_position + child.global_basis.z * .55
 	return to_global(arrive_pos)
 
 
