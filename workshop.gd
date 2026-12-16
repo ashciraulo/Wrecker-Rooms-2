@@ -338,3 +338,38 @@ func hand(cam,side):
 	arm.rotation.x = .48
 	cylinder(root,.022*side,-.044,.047,.072,.043,YELLOW,"z").rotation.x = .48
 	return root
+
+func details():
+	# Mark a recovery zone clear of both the hopper and the walking lane.
+	for z in [-4.76,-7.57]:
+		box(self,-3.23,.009,z,3.6,.012,.06,CREAM)
+	for x in [-5.02,-1.44]:
+		box(self,x,.009,-6.16,.06,.012,2.8,CREAM)
+	var stencil = sign_text(self,"RECOVERY", -3.22,.017,-4.44,.32,CREAM)
+	stencil.rotation.x = -PI/2
+	for x in [-2.95,2.95]:
+		var id = sign_text(self,"A   /   01" if x<0 else "B   /   02",x,.017,3.42,.35,CREAM)
+		id.rotation.x = -PI/2
+		for z in [-2.87,2.87]:
+			for k in range(-4,5):
+				box(self,x+.33*k,.012,z,.14,.008,.2,"d39d36").rotation.y = .45
+	for i in [-1,1]:
+		for z in [-6,6]:
+			for j in 3:
+				cylinder(self,5.36*i,1.39,z+.18*j,.068,.27,["ca422a",CREAM,GREEN][j])
+				cylinder(self,5.36*i,1.54,z+.18*j,.04,.044,METAL)
+		for j in 4:
+			cylinder(self,5.45*i,.13+.25*j,4.48,.39,.25,RUBBER)
+			cylinder(self,5.45*i,.13+.25*j,4.48,.23,.254,INK)
+		solid(self,5.45*i,.51,4.48,.74,1,.74,RUBBER).visible = false
+		for z in [-2,2]:
+			box(self,5.87*i,1.42,z,.12,.42,.29,INK)
+			box(self,5.8*i,1.48,z,.04,.13,.18,YELLOW)
+			cylinder(self,5.85*i,2.27,z,.026,1.3,METAL)
+		for z in [-7,-4,-1,2,5]:
+			box(self,5.78*i,3.04,z,.09,.09,3,"a13a25")
+	# Floor drain along the centre aisle.
+	for j in range(-6,10):
+		box(self,0,.008,j*.38,.22,.008,.37,INK)
+		for k in 5:
+			box(self,0,.015,j*.38+.074*k-.148,.23,.008,.022,"7f898b")

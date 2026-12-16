@@ -102,7 +102,14 @@ func run():
 			await physics_frame
 			check(game.trace(eye,p)==target,"reach %s"%id)
 			Input.action_press("strip")
-			game.progress = .999
+			if id==0:
+				for frame in 99:
+					await physics_frame
+				check(game.s.attached(id) and game.progress>.95,"sustained work")
+				for frame in 4:
+					await physics_frame
+			else:
+				game.progress = .999
 			await physics_frame
 			Input.action_release("strip")
 			check(id in game.s.loose,"hold to strip %s"%id)
@@ -132,6 +139,29 @@ func run():
 	game.change_time = .01
 	await physics_frame
 	check(game.s.lot==2 and game.world.parts.has(47),"second lot spawned")
-	await create_timer(1.1).timeout
+	game.player.position = Vector3(-1.65,0,-4.4)
+	game.camera.look_at(game.world.figure.position+Vector3.UP*1.4)
+	game.speech_time = 0
+	await physics_frame
+	check(game.s.witnessed and game.world.figure.visible,"sighting in view")
+	game.sight_time = .001
+	await physics_frame
+	check(not game.world.figure.visible,"retire sighting")
+	for id in range(24,48):
+		game.s.strip(id,2)
+		game.s.collect(id)
+		if game.s.cargo.size()==3:
+			game.s.deposit()
+	game.player.position = Vector3(0,0,-7)
+	game.camera.look_at(Vector3(0,1,-9))
+	game.use_requested = true
+	await physics_frame
+	check(game.s.cash==400 and "door" in game.s.bought,"release door")
+	await create_timer(2.1).timeout
+	check(game.mode=="end","end at threshold")
+	game.start()
+	await physics_frame
+	check(game.s.cash==0 and not game.s.witnessed and game.s.bank.is_empty(),"reset shift")
+	await create_timer(1.8).timeout
 	print("%d checks, %d failures"%[checks,failures])
 	quit(int(failures>0))

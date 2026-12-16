@@ -24,4 +24,5 @@ func capture():
 	game.camera.look_at(Vector3(0,1,-6))
 	await physics_frame
 	await shot("hopper")
+	await create_timer(2).timeout
 	quit()

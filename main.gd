@@ -20,19 +20,20 @@ var speech_time := 0.0
 var receipt_time := 0.0
 var change_time := 0.0
 var sight_time := 0.0
+var preview := false
 var stride := 0.0
 var step := 0
 var work_side := 0
 var save_path := Shift.PATH
 var save_error := false
 var targets := []
-var store_buttons := []
+var confirm_from := "title"
 var aim_id := -1
 var use_requested := false
 
 func _ready():
 	var keys := {"forward":KEY_W,"back":KEY_S,"left":KEY_A,"right":KEY_D,"use":KEY_E,
-			"drop":KEY_Q,"manifest":KEY_TAB,"pause":KEY_ESCAPE}
+			"recover":KEY_R,"drop":KEY_Q,"manifest":KEY_TAB,"pause":KEY_ESCAPE}
 	for key in keys:
 		var event := InputEventKey.new()
 		event.physical_keycode = keys[key]
@@ -45,6 +46,7 @@ func _ready():
 	add_child(world)
 	add_child(sound)
 	world.build()
+	world.details()
 	add_child(player)
 	var c := CollisionShape3D.new()
 	c.shape = CapsuleShape3D.new()
@@ -73,7 +75,11 @@ func _ready():
 	menu("title")
 
 func menu(next):
+	if next=="confirm":
+		confirm_from = mode
 	mode = next
+	for id in s.loose:
+		world.parts[id].freeze = mode!="play"
 	use_requested = false
 	progress = 0
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if mode=="play" else Input.MOUSE_MODE_VISIBLE
@@ -92,6 +98,8 @@ func start(resume=false):
 	player.rotation.y = .48
 	camera.rotation.x = -.19
 	world.figure.hide()
+	world.shutters[0].position.y = 1.8
+	world.shutters[1].position.y = 1.8
 	sight_time = 0
 	speech_time = 0
 	receipt_time = 0
@@ -102,7 +110,8 @@ func start(resume=false):
 		sound.play("door")
 		say("Entry locked. I’ve sorted your clock-in. Hold the mouse button on a wheel to strip it.",7)
 	elif s.changing():
-		say("I saw you were busy, so I said yes for us.",4)
+		speech_time = 3
+		speech = "Lot two is already signed."
 	checkpoint()
 
 func checkpoint():
@@ -125,10 +134,13 @@ func _input(event):
 			checkpoint()
 			menu("pause")
 		elif mode in ["pause","store","confirm"]:
-			menu("play" if mode!="confirm" else "pause")
+			menu("play" if mode!="confirm" else confirm_from)
 	elif mode=="play":
 		if event.is_action_pressed("use"):
 			use_requested = true
+		if event.is_action_pressed("recover"):
+			for id in s.loose:
+				recover(id)
 		if event.is_action_pressed("drop") and not s.cargo.is_empty():
 			var id = s.drop()
 			world.release(id,false,player.position+Vector3.UP)
@@ -150,6 +162,7 @@ func action(key):
 		"resume": start(true)
 		"quit": get_tree().quit()
 		"confirm": menu("confirm")
+		"cancel": menu(confirm_from)
 		"back": menu("play")
 		"dual","trolley":
 			if s.purchase(key):
@@ -181,10 +194,17 @@ func nearest():
 	return best
 
 func interact(dt):
+	var inspect = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if inspect!=preview:
+		preview = inspect
+		for id in world.parts:
+			if s.attached(id) and not s.requires_part(id):
+				mark(world.parts[id],preview)
 	var origin := camera.global_position
 	var hit = trace(origin,origin-camera.global_basis.z*2.65)
 	if hit != focus:
-		mark(focus,false)
+		if not preview:
+			mark(focus,false)
 		focus = hit
 		progress = 0
 		if hit and (hit.has_meta("id") or hit.has_meta("loose")):
@@ -215,7 +235,7 @@ func interact(dt):
 		if use:
 			menu("store")
 		return
-	if tag=="door":
+	if tag=="door" and "door" not in s.bought:
 		prompt = "Fleet Service    /    Clear both lots" if s.bank.size()<48 else "E    Open Fleet Service    $200"
 		if use and s.purchase("door"):
 			checkpoint()
@@ -260,6 +280,13 @@ func interact(dt):
 func sound_on_hit(_body,id):
 	sound.play("tyre" if id%12<4 else "clank")
 
+func recover(id):
+	var b = world.parts[id]
+	b.position = world.tray(id)
+	b.linear_velocity = Vector3.ZERO
+	b.angular_velocity = Vector3.ZERO
+	b.sleeping = false
+
 func _physics_process(dt):
 	if mode!="play":
 		return
@@ -274,16 +301,15 @@ func _physics_process(dt):
 	for id in s.loose:
 		var b = world.parts[id]
 		if b.position.y < -.5 or abs(b.position.x)>5.85 or abs(b.position.z)>8.9 or (b.sleeping and b.position.y>.55):
-			b.position = world.tray(id)
-			b.linear_velocity = Vector3.ZERO
-			b.sleeping = false
+			recover(id)
 	interact(dt)
 	for i in 2:
 		var hand = hands[i]
 		var t = progress if (i==work_side or not "dual" in s.bought) else 0.0
 		var swing = sin(t*TAU*3)*min(1,t*10)
 		var side = 1 if i==0 else -1
-		hand.position = Vector3(side*(.266-.11*sin(t*PI)),-.235+.065*sin(t*PI)+.007*sin(stride*3.49),-.46-.06*swing)
+		hand.scale = Vector3.ONE*.47
+		hand.position = .47*Vector3(side*(.266-.11*sin(t*PI)),-.235+.065*sin(t*PI)+.007*sin(stride*3.49),-.46-.06*swing)
 		hand.rotation.z = side*swing*.48
 	speech_time -= dt
 	receipt_time -= dt
@@ -357,7 +383,7 @@ func draw_hud():
 				button("Quit",448,"quit")
 			"confirm":
 				button("Start over",324,"new",true)
-				button("Keep shift",386,"resume")
+				button("Cancel",386,"cancel")
 			"store":
 				button("1    Dual spanners     "+("Owned" if "dual" in s.bought else "$30"),324,"dual",s.cash>=30)
 				button("2    Trolley                 "+("Owned" if "trolley" in s.bought else "$90"),386,"trolley",s.cash>=90)
@@ -381,7 +407,7 @@ func draw_hud():
 	for i in s.capacity():
 		rect(1120+i*27,74,22,9,GOLD if i<s.cargo.size() else Color("536664"))
 	var hint = "Strip a part    /    Hold LMB"
-	if s.loose: hint = "E    Collect loose parts"
+	if s.loose: hint = "E    Collect loose parts    /    R    Recover"
 	if s.cargo: hint = "E    Bank at the yellow hopper"
 	if s.changing(): hint = "Next lot signed by Relief"
 	elif s.bank.size()==48: hint = "Open Fleet Service    /    $200"
@@ -415,6 +441,6 @@ func draw_hud():
 				var state = "paid" if id in s.bank else ("load" if id in s.cargo else ("floor" if id in s.loose else "–"))
 				label(Shift.PARTS[j],400+255*i,221+j*26,16)
 				label(state,574+255*i,221+j*26,15,GOLD)
-		label("Loose parts reload on the left of the hopper.",400,565,16,FADE)
+		label("R    Return loose parts to the marked recovery zone",400,565,16,FADE)
 	if save_error:
 		label("Save failed    /    Check disk space",640,125,19,GOLD,true)
