@@ -117,8 +117,11 @@ static func restore(path := PATH):
 static func _read(path: String):
 	if not FileAccess.file_exists(path):
 		return null
-	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not d is Dictionary or d.get("version") != 1 or d.get("lot") not in [1,2]:
+	var parser := JSON.new()
+	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
+		return null
+	var d = parser.data
+	if not d is Dictionary or d.get("version") != 1 or (d.get("lot") != 1 and d.get("lot") != 2):
 		return null
 	var s = new()
 	s.lot = int(d.lot)
@@ -127,7 +130,7 @@ static func _read(path: String):
 		if not d.get(key) is Array:
 			return null
 		for id in d[key]:
-			if typeof(id) != TYPE_FLOAT or int(id) != id or id < 0 or id >= s.lot*24 or id in seen:
+			if typeof(id) not in [TYPE_INT,TYPE_FLOAT] or int(id) != id or id < 0 or id >= s.lot*24 or id in seen:
 				return null
 			seen.append(id)
 			s.get(key).append(int(id))
