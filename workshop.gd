@@ -14,6 +14,8 @@ var shells := []
 var shutters := []
 var figure: Node3D
 var materials := {}
+var scale_display: Label3D
+const PAINT = ["b83926","2c8292","e39930","688858"]
 
 func material(hex):
 	if not materials.has(hex):
@@ -21,10 +23,10 @@ func material(hex):
 		m.albedo_color = Color(hex)
 		m.roughness = .34 if hex in [METAL, GLASS] else .7
 		m.metallic = .42 if hex == METAL else .08
-		if hex == LAMP:
+		if hex in [LAMP,"ffbf24"]:
 			m.emission_enabled = true
-			m.emission = Color(LAMP)
-			m.emission_energy_multiplier = 2
+			m.emission = Color(hex)
+			m.emission_energy_multiplier = 2 if hex==LAMP else .75
 		materials[hex] = m
 	return materials[hex]
 
@@ -85,14 +87,18 @@ func build():
 	env.environment.background_mode = Environment.BG_COLOR
 	env.environment.background_color = Color("efdbad")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("dce4ed")
-	env.environment.ambient_light_energy = .53
+	env.environment.ambient_light_color = Color("f2dbbc")
+	env.environment.ambient_light_energy = .38
+	env.environment.fog_enabled = true
+	env.environment.fog_density = .018
+	env.environment.fog_light_color = Color("9c7043")
+	env.environment.fog_light_energy = .6
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	add_child(sun)
 	sun.rotation_degrees = Vector3(-53,-32,0)
 	sun.light_color = Color("ffe3b4")
-	sun.light_energy = 1.05
+	sun.light_energy = .54
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 32
 	solid(self,0,-.1,0,12,.2,18,"656968")
@@ -138,8 +144,8 @@ func build():
 			box(self,x,4.92,z,2.48,.04,.37,LAMP)
 			var light = at(self,OmniLight3D.new(),Vector3(x,4.6,z))
 			light.omni_range = 7
-			light.light_energy = 1.45
-			light.light_color = Color("ffdfaf")
+			light.light_energy = 2.4
+			light.light_color = Color("ffd08c")
 	for z in range(-8,9,4):
 		box(self,0,5.5,z,12,.3,.16,INK)
 		for x in [-4,0,4]:
@@ -157,6 +163,9 @@ func build():
 
 func stations():
 	var h = solid(self,0,.64,-5.95,2.45,1.28,1.45,YELLOW,"hopper")
+	solid(self,0,1.73,-6.62,2.42,.94,.12,INK,"hopper")
+	scale_display = sign_text(self,"$0",0,1.69,-6.546,.4,"9cffad")
+	sign_text(self,"RECEIVING   /   01",0,2.035,-6.545,.11,YELLOW)
 	box(h,0,.65,0,2.18,.04,1.22,INK)
 	for side in [-1,1]:
 		box(h,side*1.14,.69,0,.17,.14,1.46,YELLOW)
@@ -168,7 +177,7 @@ func stations():
 	box(desk,0,.56,0,2.25,.08,1.12,"be8854")
 	solid(desk,0,1,0,1.94,.86,.16,INK,"desk")
 	sign_text(desk,"TOOL STORE",0,1.14,.09,.19,YELLOW)
-	sign_text(desk,"01   DUAL     /     02   TROLLEY",0,.87,.09,.094)
+	sign_text(desk,"SPANNERS    /    TROLLEY    /    RATCHET",0,.87,.09,.077)
 	for j in 4:
 		box(desk,1.42,.12+j*.16,0,.5,.05,.8,METAL)
 	var clock = solid(self,2.92,1.42,8.7,.54,.74,.42,GREEN,"clock")
@@ -194,7 +203,10 @@ func populate(s):
 		var base = (s.lot-1)*24+bay*12
 		var car = at(self,Node3D.new(),Vector3(-2.95+5.9*bay,.1,0))
 		shells.append(car)
-		var paint = ["b83926","2c8292","e39930","688858"][base/12]
+		if s.count_car(base/12)==12:
+			car.position.y = -1.84
+			car.set_meta("lower",true)
+		var paint = PAINT[base/12]
 		solid(car,0,.39,0,1.52,.26,3.76,INK)
 		solid(car,0,.72,-1.29,1.77,.42,1.02,paint)
 		solid(car,0,.64,1.3,1.72,.26,1.02,INK)
@@ -285,6 +297,17 @@ func tray(id):
 	var slot = id%24
 	return Vector3(-4.7+(slot%6)*.59,.48,-5.15-int(slot/6)*.69)
 
+func model(id):
+	var holder = Node3D.new()
+	socket(holder,id%12,PAINT[id/12])
+	holder.position = Vector3.ZERO
+	for child in holder.get_children():
+		if child is CollisionShape3D:
+			child.free()
+		elif child is Label3D:
+			child.free()
+	return holder
+
 func release(id,restore=false,drop_at=null):
 	var original = parts.get(id)
 	var body = at(self,RigidBody3D.new(),tray(id))
@@ -293,18 +316,20 @@ func release(id,restore=false,drop_at=null):
 	body.collision_mask = 3
 	body.continuous_cd = true
 	shape(body,Vector3(.46,.42,.46))
+	var visual = model(id)
+	body.add_child(visual)
+	var factor = .34 if id%12 in [4,5,6,7,8,9] else .72
+	visual.scale = Vector3.ONE*factor
+	body.physics_material_override = PhysicsMaterial.new()
+	body.physics_material_override.bounce = .36 if id%12<4 else .12
 	if original is StaticBody3D:
 		body.position = original.global_position
-		for node in original.get_children():
-			if node is MeshInstance3D:
-				node.reparent(body,false)
-				node.scale *= .29 if id%12 in [4,5,6,7,8,9] else .64
-				node.position *= node.scale.x
 		original.collision_layer = 0
+		original.hide()
 		original.queue_free()
-	else:
-		box(body,0,0,0,.42,.37,.42,GREEN)
-		box(body,0,0,0,.12,.39,.43,YELLOW)
+		if not restore:
+			visual.scale = Vector3.ONE
+			visual.create_tween().tween_property(visual,"scale",Vector3.ONE*factor,.32).set_trans(Tween.TRANS_QUAD)
 	if restore:
 		body.position = tray(id)
 	elif drop_at != null:
@@ -318,17 +343,26 @@ func release(id,restore=false,drop_at=null):
 	parts[id] = body
 	return body
 
-func hand(cam,side):
+func hand(cam,side,ratchet=false):
 	var root = at(cam,Node3D.new(),Vector3(.266*side,-.235,-.46))
 	var tool = at(root,Node3D.new(),Vector3.ZERO)
 	tool.rotation.z = .33*side
 	tool.rotation.x = -.43
-	box(tool,0,.067,0,.034,.31,.018,METAL)
-	box(tool,0,.13,.009,.018,.137,.003,"5b6d76")
-	cylinder(tool,0,.215,0,.035,.021,METAL,"z")
-	for i in [-1,1]:
-		box(tool,.031*i,.244,0,.018,.055,.022,METAL).rotation.z = -.15*i
-	cylinder(tool,0,-.094,0,.029,.019,METAL,"z")
+	if ratchet:
+		box(tool,0,.067,0,.036,.31,.027,METAL)
+		box(tool,0,.014,0,.047,.24,.04,"c5331b")
+		for i in 5:
+			box(tool,0,.077+i*.012,0,.049,.005,.043,INK)
+		cylinder(tool,0,.223,0,.05,.05,METAL,"z")
+		cylinder(tool,0,.223,-.04,.031,.067,INK,"z")
+		cylinder(tool,0,.223,.027,.027,.009,"b73b20","z")
+	else:
+		box(tool,0,.067,0,.034,.31,.018,METAL)
+		box(tool,0,.13,.009,.018,.137,.003,"5b6d76")
+		cylinder(tool,0,.215,0,.035,.021,METAL,"z")
+		for i in [-1,1]:
+			box(tool,.031*i,.244,0,.018,.055,.022,METAL).rotation.z = -.15*i
+		cylinder(tool,0,-.094,0,.029,.019,METAL,"z")
 	box(root,0,0,0,.096,.102,.082,"76432e")
 	for j in 4:
 		box(root,-.023*side,j*.021-.032,.041,.078,.019,.032,"ce8642")

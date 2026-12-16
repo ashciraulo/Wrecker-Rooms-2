@@ -2,9 +2,12 @@ extends RefCounted
 
 const PARTS = ["Front left wheel", "Front right wheel", "Rear left wheel", "Rear right wheel",
 	"Left door", "Right door", "Bonnet", "Tailgate", "Front bumper", "Rear bumper", "Battery", "Engine"]
-const TIMES = [1.7, 0.85]
+const Bolts = preload("res://bolts.gd")
+const TIMES = {"single":1.45,"dual":1.45,"ratchet":.54}
+var tool := "single"
+var turns := {}
 const SLOTS = [3, 4]
-const COST = {"dual":30, "trolley":90, "door":200}
+const COST = {"dual":30, "trolley":90, "door":200,"ratchet":150}
 const PATH = "user://receiving.json"
 var lot := 1
 var loose := []
@@ -17,7 +20,7 @@ var cash := 0
 var receipt := ""
 
 func duration() -> float:
-	return TIMES[int(bought.has("dual"))]
+	return TIMES[tool]
 
 func capacity() -> int:
 	return SLOTS[int(bought.has("trolley"))]
@@ -33,9 +36,24 @@ func requires_part(id: int) -> String:
 		return "Battery"
 	return ""
 
-func strip(id: int, elapsed: float) -> bool:
-	if not attached(id) or requires_part(id) != "" or elapsed < duration():
+func turn(id: int,index: int) -> float:
+	return turns.get(str(id*8+index),0.0)
+
+func wind(id: int,index: int,seconds: float) -> bool:
+	if not attached(id) or requires_part(id) or seconds<=0:
 		return false
+	var count = Bolts.mounts(id%12).size()
+	if index<0 or index>=count or turn(id,index)>=1:
+		return false
+	var value = minf(1,turn(id,index)+seconds/duration())
+	turns[str(id*8+index)] = value
+	if value<1:
+		return false
+	for i in count:
+		if turn(id,i)<1:
+			return true
+	for i in count:
+		turns.erase(str(id*8+i))
 	loose.append(id)
 	return true
 
@@ -60,10 +78,18 @@ func count_car(car: int) -> int:
 			n += 1
 	return n
 
-func deposit() -> int:
+func deposit(thrown := -1) -> int:
+	var items := cargo.duplicate()
+	if thrown>=0:
+		if thrown not in loose:
+			return 0
+		loose.erase(thrown)
+		items = [thrown]
+	else:
+		cargo.clear()
 	var pay := 0
 	receipt = ""
-	for id in cargo:
+	for id in items:
 		if id in bank:
 			continue
 		bank.append(id)
@@ -72,7 +98,6 @@ func deposit() -> int:
 		if count_car(int(id/12)) == 12:
 			pay += 30
 			receipt += "Shell cleared      +$30\n"
-	cargo.clear()
 	cash += pay
 	if bank.size() == 24 and lot == 1:
 		signed_order = true
@@ -92,13 +117,15 @@ func purchase(item: String) -> bool:
 		return false
 	cash -= COST[item]
 	bought.append(item)
+	if item in TIMES:
+		tool = item
 	return true
 
 func save(path := PATH) -> bool:
 	var f := FileAccess.open(path+".tmp", FileAccess.WRITE)
 	if not f:
 		return false
-	f.store_string(JSON.stringify({"version":1,"lot":lot,"loose":loose,"cargo":cargo,"bank":bank,
+	f.store_string(JSON.stringify({"version":2,"turns":turns,"tool":tool,"lot":lot,"loose":loose,"cargo":cargo,"bank":bank,
 		"bought":bought,"cash":cash,"signed":signed_order,"witnessed":witnessed}))
 	f.flush()
 	var ok := f.get_error() == OK
@@ -121,7 +148,7 @@ static func _read(path: String):
 	if parser.parse(FileAccess.get_file_as_string(path)) != OK:
 		return null
 	var d = parser.data
-	if not d is Dictionary or d.get("version") != 1 or (d.get("lot") != 1 and d.get("lot") != 2):
+	if not d is Dictionary or (d.get("version") != 1 and d.get("version") != 2) or (d.get("lot") != 1 and d.get("lot") != 2):
 		return null
 	var s = new()
 	s.lot = int(d.lot)
@@ -151,4 +178,25 @@ static func _read(path: String):
 	if not d.get("witnessed") is bool or (d.witnessed and not s.signed_order):
 		return null
 	s.witnessed = d.witnessed
+	if d.get("version")==2:
+		if not d.get("turns") is Dictionary or not d.get("tool") is String:
+			return null
+		if d.tool not in TIMES or (d.tool!="single" and d.tool not in s.bought):
+			return null
+		s.tool = d.tool
+		for key in d.turns:
+			var value = d.turns[key]
+			if not key.is_valid_int() or str(int(key))!=key or int(key)<0 or typeof(value) not in [TYPE_FLOAT,TYPE_INT] or value<0 or value>1:
+				return null
+			var id := int(key)/8
+			if not s.attached(id) or s.requires_part(id) or int(key)%8>=Bolts.mounts(id%12).size():
+				return null
+			s.turns[key] = float(value)
+		for id in range((s.lot-1)*24,s.lot*24):
+			var complete := true
+			for i in Bolts.mounts(id%12).size():
+				if s.turn(id,i)<1:
+					complete = false
+			if complete:
+				return null
 	return s
