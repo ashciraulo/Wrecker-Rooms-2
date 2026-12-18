@@ -322,7 +322,7 @@ func _menu_visibility() -> void:
 
 func _build_shop(root: Control) -> void:
 	shop = PanelContainer.new()
-	PanelKit.mount(shop)
+	PanelKit.mount(shop, preload("res://assets/ui/counter.png"))
 	_place(shop, Vector2(0.5, 0.5), Rect2(-280, -232, 560, 373))
 	shop.visible = false
 	root.add_child(shop)
@@ -541,7 +541,7 @@ func close_shop() -> void:
 
 func _build_pause(root: Control) -> void:
 	pause = PanelContainer.new()
-	PanelKit.mount(pause)
+	PanelKit.mount(pause, preload("res://assets/ui/pause.png"))
 	_place(pause, Vector2(0.5, 0.5), Rect2(-160, -181, 320, 362))
 	pause.visible = false
 	pause.process_mode = Node.PROCESS_MODE_ALWAYS

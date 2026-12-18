@@ -1,9 +1,9 @@
 extends RefCounted
 ## Enamel control panels shared by the parts counter and pause menu.
-const INK := Color("131b19")
-const GOLD := Color("ffbb49")
+const INK := Color("181912")
+const GOLD := Color("edab3e")
 const PAPER := Color("f0e7ce")
-const STEEL := Color("354340")
+const STEEL := Color("414337")
 
 static func box(fill: Color, edge: Color, margin := 4) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -14,10 +14,10 @@ static func box(fill: Color, edge: Color, margin := 4) -> StyleBoxFlat:
 	return s
 
 
-static func mount(panel: PanelContainer) -> void:
+static func mount(panel: PanelContainer, wear: Texture2D) -> void:
 	var t := Theme.new()
 	t.default_font_size = 12
-	var shell := box(Color("18211ffb"), Color("758077"), 12)
+	var shell := box(Color("21221bfc"), Color("758077"), 12)
 	shell.set_border_width_all(2)
 	shell.shadow_size = 8
 	shell.shadow_color = Color(0,0,0,.65)
@@ -25,7 +25,7 @@ static func mount(panel: PanelContainer) -> void:
 	for state: String in ["normal","hover","pressed","hover_pressed","disabled"]:
 		var active := state.contains("pressed")
 		var hover := state == "hover"
-		var fill := GOLD if active else Color("50605b") if hover else Color("232c29") if state == "disabled" else STEEL
+		var fill := GOLD if active else Color("585b48") if hover else Color("2b2c24") if state == "disabled" else STEEL
 		var edge := Color("b26c24") if active else GOLD if hover else INK
 		t.set_stylebox(state, "Button", box(fill,edge))
 		var key := "font_color" if state == "normal" else "font_" + state + "_color"
@@ -41,6 +41,13 @@ static func mount(panel: PanelContainer) -> void:
 	for state: String in ["grabber_area","grabber_area_highlight"]:
 		t.set_stylebox(state,"HSlider",box(GOLD,INK,2))
 	panel.theme = t
+	# A Sprite leaves the container's minimum size and mouse hit areas alone.
+	var skin := Sprite2D.new()
+	skin.centered = false
+	skin.texture = wear
+	skin.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	skin.z_index = 1
+	panel.add_child(skin)
 
 
 static func plate(parent: Control, title: String) -> Label:
@@ -74,7 +81,7 @@ static func plate(parent: Control, title: String) -> Label:
 
 
 static func selected(button: Button, role: String) -> void:
-	var color: Color = {"Courier":GOLD,"Heavy":Color("b0d486"),"Warp":Color("83d9e6"),"Wreck":Color("ff9267")}[role]
+	var color: Color = {"Courier":GOLD,"Heavy":Color("a9bd78"),"Warp":Color("82bfc1"),"Wreck":Color("e58454")}[role]
 	button.add_theme_stylebox_override("disabled",box(color,color.darkened(.35)))
 	button.add_theme_color_override("font_disabled_color",INK)
 	button.text = "●  " + role
