@@ -257,7 +257,7 @@ func _pick_up() -> void:
 	var tw := p.create_tween().set_parallel(true)
 	tw.tween_property(p, "position", Vector3(0, 0.45 + p.def.size.y * 0.3, -0.05), 0.25).set_ease(Tween.EASE_OUT)
 	tw.tween_property(p, "quaternion", Quaternion.IDENTITY, 0.25)
-	Sfx.play_3d(&"pickup", global_position, -10.0, 1.5)
+	Sfx.gofer_sound(&"pickup", global_position, -10.0, 1.5)
 	if role == "Warp" and workshop != null and "chute" in workshop:
 		_warp_to_chute()
 		return
@@ -271,7 +271,7 @@ func _warp_to_chute() -> void:
 	var p := cargo
 	state = State.WARPING
 	var chute: Chute = workshop.chute
-	Sfx.play_3d(&"scrap_charge", global_position, -6.0, 1.4, 0.1)
+	Sfx.gofer_sound(&"scrap_charge", global_position, -6.0, 1.4, 0.1)
 	GameState.bump_stat(&"gofer_deliveries")
 	GameState.bump_stat(&"gofer_warps")
 	var tw := p.create_tween()
@@ -287,7 +287,7 @@ func _warp_to_chute() -> void:
 		p.visible = true
 		p.scale = Vector3.ONE
 		p.global_position = chute.mouth.global_position + Vector3.UP * 1.2
-		Sfx.play_3d(&"scrap_charge", chute.mouth.global_position, -6.0, 0.9, 0.1))
+		Sfx.gofer_sound(&"scrap_charge", chute.mouth.global_position, -6.0, 0.9, 0.1))
 	tw.tween_property(p, "global_position", chute.mouth.global_position + Vector3.UP * 0.4, 0.25).set_ease(Tween.EASE_IN)
 	tw.tween_callback(chute.consume.bind(p))
 
@@ -418,7 +418,7 @@ func _strip(delta: float) -> void:
 	_tick -= delta
 	if _tick <= 0:
 		_tick = .32
-		Sfx.play_3d(&"ratchet_click", tip, -15, 1.25)
+		Sfx.gofer_sound(&"ratchet_click", tip, -15, 1.25)
 	var rate := (1.0 + .5 * GameState.level(&"arm_speed")) * GameState.powerup_multiplier(&"overdrive")
 	if _bolt.work(delta * rate / (3.5 * _bolt.work_factor())):
 		GameState.bump_stat(&"arm_bolts")

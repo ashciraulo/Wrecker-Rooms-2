@@ -123,8 +123,9 @@ func begin(p_mode: Mode) -> bool:
 		Mode.CHARGE:
 			life = 16.0
 			# Something behind you: make the player turn round.
-			Sfx.play_3d(&"ratchet_click", spot + Vector3.UP * 1.2, 2.0, 0.5, 0.05)
-			Sfx.play_3d(&"step", spot, 4.0, 0.55, 0.05)
+			Sfx.focus_sighting()
+			Sfx.sighting(&"ratchet_click", spot + Vector3.UP * 1.2, 2.0, 0.5, 0.05)
+			Sfx.sighting(&"step", spot, 4.0, 0.55, 0.05)
 	return true
 
 
@@ -520,6 +521,8 @@ func play_cue(id: StringName = &"") -> StringName:
 		if pool.is_empty():
 			_run_cue(id)
 			break
+	if id not in [&"flicker", &"gofers"]:
+		Sfx.focus_sighting(1.55 if id == &"tap" else .95)
 	cues_played.append(id)
 	return id
 
@@ -535,23 +538,23 @@ func _run_cue(id: StringName) -> bool:
 		&"knock":
 			# Three slow knocks on metal, right where it is.
 			for i in 3:
-				_later(i * 0.42, func(): if figure: Sfx.play_3d(&"distant_knock", _cue_pos(), 6.0, 0.8, 0.04))
+				_later(i * 0.42, func(): if figure: Sfx.sighting(&"distant_knock", _cue_pos(), -5.0, 0.8, 0.04))
 			return true
 		&"drop":
-			Sfx.play_3d(&"clang", _cue_pos(), 4.0, 0.85, 0.08)
-			_later(0.35, func(): if figure: Sfx.play_3d(&"bolt_clink", _cue_pos() - Vector3.UP * 0.9, 2.0, 0.9, 0.1))
-			_later(0.7, func(): if figure: Sfx.play_3d(&"bolt_clink", _cue_pos() - Vector3.UP * 0.9, -2.0, 1.1, 0.1))
+			Sfx.sighting(&"clang", _cue_pos(), 4.0, 0.85, 0.08)
+			_later(0.35, func(): if figure: Sfx.sighting(&"bolt_clink", _cue_pos() - Vector3.UP * 0.9, 2.0, 0.9, 0.1))
+			_later(0.7, func(): if figure: Sfx.sighting(&"bolt_clink", _cue_pos() - Vector3.UP * 0.9, -2.0, 1.1, 0.1))
 			return true
 		&"tap":
 			for i in 4:
-				_later(i * 0.5, func(): if figure: Sfx.play_3d(&"ratchet_click", _cue_pos() + Vector3.UP * 0.6, 4.0, 0.55, 0.02))
+				_later(i * 0.5, func(): if figure: Sfx.sighting(&"ratchet_click", _cue_pos() + Vector3.UP * 0.6, 4.0, 0.55, 0.02))
 			return true
 		&"spanner":
-			Sfx.play_3d(&"spanner_turn", _cue_pos(), 4.0, 0.7, 0.05)
-			_later(0.8, func(): if figure: Sfx.play_3d(&"spanner_turn", _cue_pos(), 4.0, 0.65, 0.05))
+			Sfx.sighting(&"spanner_turn", _cue_pos(), 4.0, 0.7, 0.05)
+			_later(0.8, func(): if figure: Sfx.sighting(&"spanner_turn", _cue_pos(), 4.0, 0.65, 0.05))
 			return true
 		&"creak":
-			Sfx.play_3d(&"building_creak", _cue_pos() + Vector3.UP, 6.0, 0.8, 0.05)
+			Sfx.sighting(&"building_creak", _cue_pos() + Vector3.UP, 6.0, 0.8, 0.05)
 			return true
 		&"gofers":
 			return _gofers_stare()

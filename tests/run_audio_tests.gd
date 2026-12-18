@@ -15,7 +15,7 @@ func _ready() -> void:
 func _run() -> void:
 	Prop.muted = true
 	for t in [&"test_manifest_loads", &"test_code_uses_real_ids", &"test_buses", &"test_variants_rotate",
-			&"test_instance_cap", &"test_volume_settings", &"test_babble", &"test_quota_jingle_replaces_chime",
+			&"test_instance_cap", &"test_volume_settings", &"test_mix", &"test_babble", &"test_quota_jingle_replaces_chime",
 			&"test_workshop_ambience", &"test_recorded_line_lookup"]:
 		current = t
 		GameState.reset()
@@ -46,7 +46,7 @@ func test_manifest_loads() -> void:
 
 ## Every Sfx call in the game names a sound that exists, so nothing goes silent after a rename.
 func test_code_uses_real_ids() -> void:
-	var re := RegEx.create_from_string("Sfx\\.(?:play_2d|play_3d|make_loop_2d|make_loop_3d|stream)\\(&\"([a-z0-9_]+)\"")
+	var re := RegEx.create_from_string("Sfx\\.(?:play_2d|play_3d|gofer_sound|sighting|make_loop_2d|make_loop_3d|stream)\\(&\"([a-z0-9_]+)\"")
 	var found := 0
 	for path in _scripts("res://scripts"):
 		var text := FileAccess.get_file_as_string(path)
@@ -189,3 +189,36 @@ func test_recorded_line_lookup() -> void:
 	var v = Sfx.get_node(^"PropVoice")
 	check(v._line_keys.get("Lefty loosey! You're a natural.", "") == "first_bolt_1", "lines map to event_n file names")
 	check(v.recorded_line("Lefty loosey! You're a natural.") == null, "no recordings yet, so it murmurs")
+
+func test_mix() -> void:
+	var saved := Sfx.get_volume(&"SFX")
+	var work := AudioServer.get_bus_index(&"SFX")
+	var cue := AudioServer.get_bus_index(&"Sightings")
+	Sfx.set_volume(&"SFX", 1, false)
+	for i in 12:
+		Sfx.gofer_sound(&"ratchet_click", Vector3.ZERO, -15, 1.25)
+	check(Sfx._live[&"fleet.ratchet_click"] == 3, "simultaneous fleet clicks bounded")
+	check(Sfx.play_3d(&"ratchet_click", Vector3.ZERO) != null, "fleet leaves player clicks available")
+	for i in Sfx.MAX_INSTANCES:
+		Sfx.play_3d(&"ratchet_click", Vector3.ZERO)
+	var alert := Sfx.sighting(&"ratchet_click", Vector3.RIGHT*12, 2, .5, 0)
+	check(alert != null and alert.bus == &"Sightings", "cue reserved even during saturated ratchets")
+	Sfx.focus_sighting()
+	Sfx._process(.06)
+	check(is_equal_approx(AudioServer.get_bus_volume_db(work), -9.0), "work ducks for sighting")
+	check(is_zero_approx(AudioServer.get_bus_volume_db(cue)), "cue stays clear")
+	Sfx._duck = 1
+	check(is_equal_approx(Sfx._offset(&"Ambience"), -8.0), "PA and encounter dips do not stack")
+	Sfx.set_volume(&"SFX", .5, false)
+	check(is_equal_approx(AudioServer.get_bus_volume_db(cue), linear_to_db(.5)), "cue follows effects slider")
+	Sfx.focus_sighting(.1)
+	Sfx._process(.2)
+	check(Sfx._hold > 1, "shorter requests never truncate a cue")
+	Sfx._process(2)
+	Sfx._process(1)
+	check(is_equal_approx(AudioServer.get_bus_volume_db(work), linear_to_db(.5)), "returns to new slider level")
+	Sfx.set_volume(&"SFX", 0, false)
+	Sfx.focus_sighting()
+	check(AudioServer.is_bus_mute(cue) and Sfx._hold == 0, "muting effects silences sightings without ducking")
+	Sfx.set_volume(&"SFX", saved, false)
+	await get_tree().create_timer(.6).timeout

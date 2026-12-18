@@ -11,13 +11,13 @@ extends Node
 ##   Music     the radio: band-limited and a bit crunchy, like a cheap speaker
 ##   Voice     Prop's PA: telephone band, overdrive and a big hall
 ##   UI        menus and HUD
-## Music and Ambience duck while Prop is talking.
+## Sightings bypass routine work and PA ducking but follow the Effects slider.
 
 signal volumes_changed
 
 const MANIFEST_PATH := "res://assets/audio/manifest.json"
 const SETTINGS_PATH := "user://audio.cfg"
-const BUSES: Array[StringName] = [&"SFX", &"Ambience", &"Music", &"Voice", &"UI"]
+const BUSES: Array[StringName] = [&"SFX", &"Ambience", &"Music", &"Voice", &"UI", &"Sightings"]
 ## Most copies of one sound that can play at once; extra requests are dropped.
 const MAX_INSTANCES := 6
 ## Older call sites use these names.
@@ -26,6 +26,9 @@ const ALIASES := {
 	&"clink": &"bolt_clink", &"hum": &"amb_fluoro",
 }
 const DUCK_DB := -7.0
+const FOCUS_DEPTH := {&"SFX": 9.0, &"Ambience": 8.0, &"Music": 10.0, &"Voice": 4.0, &"UI": 5.0}
+var _focus := 0.0
+var _hold := 0.0
 
 ## id -> Array of AudioStream variants.
 var sounds: Dictionary = {}
@@ -58,8 +61,41 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var talking := has_node(^"/root/Prop") and Prop.is_speaking()
 	_duck = move_toward(_duck, 1.0 if talking else 0.0, delta * (4.0 if talking else 1.0))
-	for bus in [&"Music", &"Ambience"]:
-		_apply_volume(bus, DUCK_DB * _duck)
+	var previous := _focus
+	if not get_tree().paused:
+		_focus = move_toward(_focus, 1.0 if _hold > 0 else 0.0, delta / (.055 if _hold > 0 else .85))
+		_hold = maxf(0, _hold - delta)
+	for bus in FOCUS_DEPTH:
+		if previous != _focus or bus in [&"Music", &"Ambience"]:
+			_apply_volume(bus, _offset(bus))
+
+
+func _offset(bus: StringName) -> float:
+	var pa := DUCK_DB * _duck if bus in [&"Music", &"Ambience"] else 0.0
+	# Two competing requests for quiet never add together.
+	return minf(pa, -_focus * float(FOCUS_DEPTH.get(bus,0)))
+
+
+func focus_sighting(seconds := 1.65) -> void:
+	if get_volume(&"SFX") > .001:
+		_hold = maxf(_hold, seconds)
+
+
+func sighting(id: StringName, pos: Vector3, db: float, pitch: float, jitter: float) -> AudioStreamPlayer3D:
+	# Keep direction and some distance falloff, even across the large halls.
+	var p := play_3d(id, pos, db, pitch, jitter, &"Sightings")
+	if p:
+		p.unit_size = 10.0
+		p.max_distance = 0.0
+		p.max_db = -1.0
+		p.attenuation_filter_db = -3.0
+	return p
+
+
+func gofer_sound(id: StringName, pos: Vector3, db: float, pitch: float, jitter := .08) -> void:
+	# Six or more bots often act on the same frame. Reserve room for the player's tool.
+	var trim := 6.0 if id == &"scrap_charge" else 3.0
+	play_3d(id, pos, db - trim, pitch, jitter, &"SFX", &"fleet")
 
 
 # --- Playing sounds --------------------------------------------------------------------
@@ -83,8 +119,15 @@ func has_sound(id: StringName) -> bool:
 	return sounds.has(ALIASES.get(id, id))
 
 
-func play_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0, pitch_jitter: float = 0.08, bus: StringName = &"") -> AudioStreamPlayer3D:
-	var s := _take(id)
+func play_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0, pitch_jitter: float = 0.08, bus: StringName = &"", group: StringName = &"") -> AudioStreamPlayer3D:
+	var key := id
+	if bus == &"Sightings":
+		key = StringName("cue." + String(id))
+	elif group == &"fleet":
+		key = StringName("fleet." + String(id))
+		if _live.get(key,0) >= 3:
+			return null
+	var s := _take(id, key)
 	if s == null:
 		return null
 	var p := AudioStreamPlayer3D.new()
@@ -98,7 +141,7 @@ func play_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch: float 
 	p.attenuation_filter_db = -12.0
 	_host().add_child(p)
 	p.global_position = pos
-	_track(id, p)
+	_track(key, p)
 	p.play()
 	return p
 
@@ -154,8 +197,8 @@ func loop_stream(id: StringName) -> AudioStream:
 	return s
 
 
-func _take(id: StringName) -> AudioStream:
-	if _live.get(id, 0) >= MAX_INSTANCES:
+func _take(id: StringName, key: StringName = &"") -> AudioStream:
+	if _live.get(id if key == &"" else key, 0) >= MAX_INSTANCES:
 		return null
 	return stream(id)
 
@@ -183,12 +226,16 @@ func _on_quota_set_completed(_index: int) -> void:
 
 ## Linear volume 0..1 for Master or one of BUSES.
 func get_volume(bus: StringName) -> float:
-	return _volumes.get(bus, 1.0)
+	return _volumes.get(&"SFX" if bus == &"Sightings" else bus, 1.0)
 
 
 func set_volume(bus: StringName, value: float, save := true) -> void:
+	if bus == &"Sightings":
+		bus = &"SFX"
 	_volumes[bus] = clampf(value, 0.0, 1.0)
-	_apply_volume(bus, DUCK_DB * _duck if bus in [&"Music", &"Ambience"] else 0.0)
+	_apply_volume(bus, _offset(bus))
+	if bus == &"SFX":
+		_apply_volume(&"Sightings", 0.0)
 	if save:
 		_save_settings()
 	volumes_changed.emit()
@@ -203,7 +250,7 @@ func _apply_volume(bus: StringName, offset_db: float) -> void:
 	var idx := AudioServer.get_bus_index(bus)
 	if idx < 0:
 		return
-	var v: float = _volumes.get(bus, 1.0)
+	var v: float = get_volume(bus)
 	AudioServer.set_bus_mute(idx, v <= 0.001)
 	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)) + offset_db)
 
@@ -216,6 +263,7 @@ func _load_settings() -> void:
 		prop_babble = bool(cfg.get_value("voice", "prop_babble", true))
 	for bus in _volumes.keys():
 		_apply_volume(bus, 0.0)
+	_apply_volume(&"Sightings", 0.0)
 
 
 func _save_settings() -> void:

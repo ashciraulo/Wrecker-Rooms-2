@@ -72,7 +72,8 @@ static func draw_attention(host: Node3D, eye: Vector3, point: Vector3) -> void:
 	lamp.light_color = Color("b5d6cb")
 	lamp.omni_range = 4.0
 	lamp.light_energy = 0
-	Sfx.play_3d(&"distant_knock", lamp.global_position, 5.0, 0.69, 0.04)
+	Sfx.focus_sighting()
+	Sfx.sighting(&"distant_knock", lamp.global_position, 5.0, 0.69, 0.04)
 	var tw := lamp.create_tween()
 	tw.tween_property(lamp, "light_energy", 2.6, 0.28)
 	tw.tween_property(lamp, "light_energy", 0.55, 0.54)

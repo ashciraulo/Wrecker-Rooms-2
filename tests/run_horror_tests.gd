@@ -28,6 +28,8 @@ func _run() -> void:
 		failed_reasons.clear()
 		await call(t)
 	print("\n%d horror checks, %d failed" % [checks, failures])
+	# Let the last sighting and its audio tail finish before tearing down the mixer.
+	await get_tree().create_timer(3.5, true, false, true).timeout
 	get_tree().quit(1 if failures > 0 else 0)
 
 

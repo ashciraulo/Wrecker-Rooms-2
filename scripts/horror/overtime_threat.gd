@@ -143,8 +143,9 @@ func _spawn_figure() -> void:
 		if e.distance_to(player.global_position) > at.distance_to(player.global_position):
 			at = e
 	figure.appear(at, player.global_position)
-	Sfx.play_3d(&"door_rattle", at + Vector3.UP * 1.5, 8.0, 0.6, 0.0)
-	Sfx.play_3d(&"thump", at + Vector3.UP, 6.0, 0.5, 0.0)
+	Sfx.focus_sighting()
+	Sfx.sighting(&"door_rattle", at + Vector3.UP * 1.5, 8.0, 0.6, 0.0)
+	Sfx.sighting(&"thump", at + Vector3.UP, 6.0, 0.5, 0.0)
 	figure.caught.connect(_on_caught)
 	figure.start_hunt(player)
 	figure_arrived.emit(figure)
