@@ -1,4 +1,4 @@
-WRECKER ROOMS    /    0.4   FLEET    /    WINDOWS x64
+WRECKER ROOMS    /    0.4.1   PARTS COUNTER    /    WINDOWS x64
 Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
 Run the executable. Clock in at the Workshop before starting work.
 
@@ -8,11 +8,7 @@ Hold E on an empty car to crush it. All parts go to the Workshop Chute.
 Esc menu   F11 fullscreen
 
 Hire Gofers from Items between shifts. Open Fleet to assign a specialist.
-Three slots initially, plus three per key. The first fitting costs $1,200
-per unit. You can switch it for free while clocked out.
-Courier carries ordinary parts. Heavy adds engines after the Back Lot key.
-Warp sends light cargo to the Chute after the Showroom key.
-Wreck strips cars after the Wash Bay key. Leave collectors on duty too.
+Courier moves parts. Heavy can lift engines. Warp teleports cargo. Wreck strips cars.
 
 In Staff Quarters, get onto a numbered square and stay still through roll call.
 In Pipeworks, follow the valve bearing and hold E to bleed the knocking pipe.

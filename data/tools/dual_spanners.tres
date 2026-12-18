@@ -10,5 +10,5 @@ tier = 2
 speed = 1.0
 bolts_at_once = 2
 price = 120
-description = "A spanner in each hand. Works two bolts on the same part at once."
+description = "Two bolts at once."
 color = Color(0.72, 0.72, 0.75, 1)

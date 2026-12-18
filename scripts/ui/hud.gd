@@ -258,8 +258,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_shop()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_H:
-		help_label.visible = not help_label.visible
-		quota_label.visible = help_label.visible
+		_hud_hidden = not _hud_hidden
+		_menu_visibility()
 	elif event is InputEventMouseButton and event.pressed and not shop.visible and not pause.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -307,19 +307,29 @@ func _refresh_quota() -> void:
 
 # --- Shop -----------------------------------------------------------------------
 
+const PanelKit = preload("res://scripts/ui/workshop_panel.gd")
+var _owned_filter: CheckButton
+var _hud_hidden := false
+
+
+func _menu_visibility() -> void:
+	var playing := not shop.visible and not pause.visible
+	for element in [cash_label, tool_label, hands_label, shift_label, powerup_label, prompt, ring]:
+		element.visible = playing
+	help_label.visible = playing and not _hud_hidden
+	quota_label.visible = help_label.visible
+
+
 func _build_shop(root: Control) -> void:
 	shop = PanelContainer.new()
-	_place(shop, Vector2(0.5, 0.5), Rect2(-260, -232, 520, 373))
+	PanelKit.mount(shop)
+	_place(shop, Vector2(0.5, 0.5), Rect2(-280, -232, 560, 373))
 	shop.visible = false
 	root.add_child(shop)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	shop.add_child(v)
-	var title := _label(v, "PARTS & TOOLS CATALOGUE", 16, AMBER)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shop_cash = _label(v, "", 12, PAPER)
-	shop_cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Two tabs: things to buy, and upgrades to things you have.
+	shop_cash = PanelKit.plate(v, "PARTS COUNTER")
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
 	v.add_child(tabs)
@@ -336,7 +346,7 @@ func _build_shop(root: Control) -> void:
 		shop_tab_buttons[tab] = b
 	# Each tab scrolls once it outgrows the panel.
 	shop_scroll = ScrollContainer.new()
-	shop_scroll.custom_minimum_size = Vector2(0, 211)
+	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shop_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(shop_scroll)
 	shop_list = VBoxContainer.new()
@@ -346,11 +356,12 @@ func _build_shop(root: Control) -> void:
 	var bottom := HBoxContainer.new()
 	v.add_child(bottom)
 	var owned := CheckButton.new()
+	_owned_filter = owned
 	owned.text = "Show owned"
 	owned.add_theme_font_size_override("font_size", 11)
 	owned.add_theme_color_override("font_color", PAPER)
 	owned.add_theme_color_override("font_hover_color", AMBER)
-	owned.add_theme_color_override("font_pressed_color", PAPER)
+	owned.add_theme_color_override("font_pressed_color", PanelKit.INK)
 	owned.button_pressed = shop_show_owned
 	owned.toggled.connect(func(on):
 		shop_show_owned = on
@@ -358,7 +369,10 @@ func _build_shop(root: Control) -> void:
 	bottom.add_child(owned)
 	var close := Button.new()
 	close.text = "Close  [E]"
-	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close.custom_minimum_size.x = 112
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(spacer)
 	close.pressed.connect(close_shop)
 	bottom.add_child(close)
 
@@ -376,13 +390,15 @@ func _rebuild_shop() -> void:
 	for row in shop_list.get_children():
 		shop_list.remove_child(row)
 		row.queue_free()
+	_owned_filter.visible = shop_tab != &"fleet"
+	shop_list.add_theme_constant_override("separation", 4 if shop_tab == &"fleet" else 6)
 	if shop_tab == &"fleet":
 		_build_fleet()
 		_refresh_shop_buttons()
 		return
 	var groups := Catalogue.grouped(GameState.shop_items(), shop_tab, shop_show_owned)
 	if groups.is_empty():
-		var none := _label(shop_list, "Nothing here yet. Prop will let you know.", 11, Color(0.7, 0.7, 0.65))
+		var none := _label(shop_list, "No stock", 11, Color(0.7, 0.7, 0.65))
 		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for g in groups:
 		if g != groups[0]:
@@ -392,7 +408,7 @@ func _rebuild_shop() -> void:
 		var head := _label(shop_list, String(g[0]).to_upper(), 11, AMBER)
 		head.set_meta(&"heading", true)
 		var rule := ColorRect.new()
-		rule.color = Color(0.45, 0.4, 0.3, 0.7)
+		rule.color = Color("63746a")
 		rule.custom_minimum_size = Vector2(0, 1)
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shop_list.add_child(rule)
@@ -403,28 +419,29 @@ func _rebuild_shop() -> void:
 
 func _build_fleet() -> void:
 	GameState.sync_fleet()
-	_label(shop_list, "%d / %d    •    $1,200 per unit. Switch fitted roles free between shifts." % [GameState.fleet.size(), GameState.fleet_limit()], 11, AMBER)
-	_label(shop_list, "Hire under Items. Each area key adds three slots.", 11, PAPER)
-	_label(shop_list, "Heavy lifts engines (Yard). Warp sends light loads (Showroom).", 11, PAPER)
-	_label(shop_list, "Wreck strips cars (Wash Bay). Keep couriers for loose parts.", 11, PAPER)
+	if GameState.fleet.is_empty():
+		var empty := _label(shop_list, "No Gofers hired", 13, PAPER)
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in GameState.fleet.size():
 		var row := HBoxContainer.new()
 		shop_list.add_child(row)
 		var cost := GameState.refit_price(i)
-		var number := _label(row, "%02d   %s" % [i + 1, "Fitted" if cost == 0 else "$1,200"], 11, PAPER)
-		number.custom_minimum_size.x = 83
+		var number := _label(row, "G-%02d" % (i + 1), 12, PAPER)
+		number.custom_minimum_size.x = 46
+		var fee := _label(row, "Free" if cost == 0 else "$" + GameState._thousands(cost), 11, AMBER if cost else Color("a5b8ab"))
+		fee.custom_minimum_size.x = 57
 		for role in GameState.ROLES:
 			var choice := Button.new()
 			row.add_child(choice)
 			choice.text = role
 			choice.custom_minimum_size = Vector2(85, 27)
+			choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var current: bool = GameState.fleet[i] == role
 			choice.toggle_mode = true
 			choice.button_pressed = current
 			choice.disabled = current or not GameState.can_fit(role) or GameState.cash < cost
 			if current:
-				choice.modulate = AMBER
-				choice.text = "> " + role
+				PanelKit.selected(choice, role)
 			choice.pressed.connect(_fit_role.bind(i, role))
 
 
@@ -445,11 +462,11 @@ func _shop_row(item: Resource) -> HBoxContainer:
 	row.add_child(info)
 	var title := _label(info, item.display_name, 13, PAPER)
 	title.set_meta(&"base", item.display_name)
-	var d := _label(info, item.description, 10, Color(0.7, 0.7, 0.65))
+	var d := _label(info, item.description, 11, Color("b0bfb5"))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size = Vector2(330, 0)
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(84, 28)
+	b.custom_minimum_size = Vector2(100, 30)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.set_meta(&"item", item.id)
 	var id: StringName = item.id
@@ -471,9 +488,12 @@ func shop_rows() -> Array:
 
 
 func _refresh_shop_buttons() -> void:
-	shop_cash.text = "You have $%d" % GameState.cash
+	shop_cash.text = "$" + GameState._thousands(GameState.cash)
 	var items := GameState.shop_items()
 	for tab in Catalogue.TABS:
+		if tab == &"fleet":
+			shop_tab_buttons[tab].text = "FLEET    %02d / %02d" % [GameState.fleet.size(), GameState.fleet_limit()]
+			continue
 		var n := Catalogue.affordable(items, tab)
 		shop_tab_buttons[tab].text = Catalogue.TAB_TITLES[tab] + ("  (%d)" % n if n > 0 else "")
 	for row in shop_rows():
@@ -500,7 +520,7 @@ func open_shop() -> void:
 	Prop.shopping = true
 	_rebuild_shop()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	prompt.visible = false
+	_menu_visibility()
 	if player:
 		player.input_enabled = false
 
@@ -509,7 +529,7 @@ func close_shop() -> void:
 	shop.visible = false
 	subtitle_panel.offset_top = -120
 	subtitle_panel.offset_bottom = -80
-	prompt.visible = true
+	_menu_visibility()
 	Prop.shopping = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if player:
@@ -521,15 +541,15 @@ func close_shop() -> void:
 
 func _build_pause(root: Control) -> void:
 	pause = PanelContainer.new()
-	_place(pause, Vector2(0.5, 0.5), Rect2(-140, -220, 280, 440))
+	PanelKit.mount(pause)
+	_place(pause, Vector2(0.5, 0.5), Rect2(-160, -181, 320, 362))
 	pause.visible = false
 	pause.process_mode = Node.PROCESS_MODE_ALWAYS
 	root.add_child(pause)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	pause.add_child(v)
-	var t := _label(v, "PAUSED", 16, AMBER)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PanelKit.plate(v, "SHIFT PAUSED")
 	var sens_label := _label(v, "Mouse sensitivity", 11, PAPER)
 	sens_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sens := HSlider.new()
@@ -549,12 +569,15 @@ func _build_pause(root: Control) -> void:
 	# The game saves at clock-in and clock-out. Quitting mid-shift loses that shift.
 	for entry in [["Resume", toggle_pause],
 			["New game (wipes save)", func(): toggle_pause(); new_game_requested.emit()],
-			["Quit  (a shift in progress is lost)", func():
+			["Quit (lose current shift)", func():
 				if not GameState.shift_active:
 					GameState.save_game()
 				get_tree().quit()]]:
 		var b := Button.new()
 		b.text = entry[0]
+		if b.text.begins_with("Quit"):
+			pause.visibility_changed.connect(func():
+				b.text = "Quit (lose current shift)" if GameState.shift_active else "Save & quit")
 		b.custom_minimum_size = Vector2(0, 26)
 		b.pressed.connect(entry[1])
 		v.add_child(b)
@@ -562,5 +585,6 @@ func _build_pause(root: Control) -> void:
 
 func toggle_pause() -> void:
 	pause.visible = not pause.visible
+	_menu_visibility()
 	get_tree().paused = pause.visible
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if pause.visible else Input.MOUSE_MODE_CAPTURED

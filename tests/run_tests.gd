@@ -665,7 +665,19 @@ func test_catalogue_tabs() -> void:
 	ids = hud.shop_rows().map(func(r): return r.get_meta(&"item"))
 	check(ids.has(&"coffee") and ids.has(&"spanner") == false, "Show owned lists bought items (the free spanner is never sold)")
 	check(hud.shop_tab_buttons[&"skills"].text.contains("("), "tab shows how many things you can afford")
+	check(not hud.quota_label.visible and not hud.cash_label.visible, "no duplicate HUD over menus")
+	hud.show_shop_tab(&"fleet")
+	check(not hud._owned_filter.visible, "no inventory toggle on Fleet")
+	gs.owned[&"gofer"] = 3
+	hud.show_shop_tab(&"fleet")
+	check(hud.shop_list.get_child_count() == 3, "Fleet shows one row per unit without instructions")
+	var unit := hud.shop_list.get_child(0)
+	check(unit.get_child(2).button_pressed and unit.get_child(3).disabled, "assigned role marked and locked role unavailable")
 	hud.close_shop()
+	check(hud.cash_label.visible and hud.quota_label.visible, "gameplay HUD restored")
+	hud.toggle_pause()
+	check(not hud.help_label.visible, "control hints hidden during pause")
+	hud.toggle_pause()
 	await _free(ws)
 
 

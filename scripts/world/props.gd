@@ -66,8 +66,8 @@ class ShopTerminal extends Node3D:
 
 	func get_prompt(_player) -> String:
 		if GameState.shift_active:
-			return "Catalogue  (open between shifts)"
-		return "[E] Parts & tools catalogue"
+			return "Parts counter  (clock out first)"
+		return "[E] Parts counter"
 
 	func interact(_player) -> void:
 		if GameState.shift_active:

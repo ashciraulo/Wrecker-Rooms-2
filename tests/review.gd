@@ -21,14 +21,29 @@ func run():
 	ws.sync_gofers()
 	for i in 8:
 		GameState.fit(i, ["Heavy","Wreck","Warp","Courier"][i%4])
+	GameState.quota_index = 3
 	ws.hud.open_shop()
 	ws.hud.show_shop_tab(&"fleet")
 	Prop.say("You have enough hands to do the work now. I kept the originals on file.")
 	ws.hud._sub_time = 5
 	await shot("fleet")
+	GameState.owned[&"gofer"] = 24
+	ws.sync_gofers()
+	ws.hud.show_shop_tab(&"fleet")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ws.hud.shop_scroll.scroll_vertical = 9999
+	await shot("fleet-full")
+	ws.hud.show_shop_tab(&"items")
+	await shot("items")
+	ws.hud.show_shop_tab(&"skills")
+	await shot("skills")
 	ws.hud.close_shop()
 	Prop.clear()
 	ws.hud.subtitle_panel.hide()
+	ws.hud.toggle_pause()
+	await shot("pause")
+	ws.hud.toggle_pause()
 	var room := ws.get_area(&"pipeworks") as Pipeworks
 	GameState.quota_index = GameState.area_first_set("pipeworks")+3
 	GameState.quotas_changed.emit()
@@ -47,4 +62,6 @@ func run():
 	ws.player.camera.rotation.x = -.26
 	ws.sync_areas()
 	await shot("threshold")
+	ws.queue_free()
+	await get_tree().create_timer(2.0).timeout
 	get_tree().quit()
