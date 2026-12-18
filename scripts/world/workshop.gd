@@ -105,6 +105,10 @@ func _ready() -> void:
 	_add_area_horror()
 	add_child(Backrooms.new(self))
 	_build_fade()
+	var guard := preload("res://scripts/backrooms/floor_guard.gd").new()
+	guard.name = "FloorGuard"
+	add_child(guard)
+	guard.setup(self)
 	_build_looks()
 
 	GameState.item_bought.connect(func(_id): sync_gofers())
@@ -169,8 +173,9 @@ func _process(delta: float) -> void:
 	# Prop checks in if you stand around.
 	_idle_cooldown -= delta
 	if _idle_cooldown <= 0.0 and GameState.shift_active and GameState.play_time - player.last_work_time > 90.0 and not Prop.is_speaking():
-		_idle_cooldown = 150.0
-		Prop.event_random("idle")
+		var local_line: String = {&"wash_bay":"wash_idle", &"back_lot":"yard_idle"}.get(player_area(),"idle")
+		if player.velocity.length() < .1 and player.held.is_empty() and Prop.event_random(local_line):
+			_idle_cooldown = 150.0
 
 
 func _on_shift_started(_day: int) -> void:

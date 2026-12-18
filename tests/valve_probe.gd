@@ -1,5 +1,5 @@
 extends Node
-## Record the real Pipeworks warning near the edge of its selection range.
+## Record the real Pipeworks warning approaching, turning away, retreating and returning.
 func _ready() -> void:
 	run.call_deferred()
 
@@ -21,30 +21,28 @@ func run() -> void:
 	GameState.start_shift()
 	await get_tree().create_timer(.8).timeout
 	var chosen: PipeValve
-	var dist := 0.0
 	for v in room.valves:
-		var d := player.global_position.distance_to(v.global_position)
-		if d <= PressureRule.FAR and d > dist:
+		if v.position.distance_to(Vector3(-5.22,1.3,0)) < .1:
 			chosen = v
-			dist = d
 	assert(chosen)
-	var offset := chosen.global_position - player.global_position
-	player.rotation.y = atan2(-offset.x,-offset.z) - PI/3.0
-	print("Valve distance ", dist, " offset ",player.to_local(chosen.global_position))
+	player.set_physics_process(false)
+	player.rotation.y = 0
+	player.camera.rotation.x = 0
 	var capture := AudioEffectCapture.new()
-	capture.buffer_length = 9
+	capture.buffer_length = 22
 	AudioServer.add_bus_effect(0,capture)
 	var rate := AudioServer.get_mix_rate()
-	for i in 70:
+	for i in 171:
 		while capture.get_frames_available() < rate*i/10.0:
 			await get_tree().process_frame
-		if i == 10:
+		var seconds := i/10.0
+		var z := 21.0 - 3.2 * minf(seconds,6) + 3.2 * clampf(seconds-7,0,4) - 3.2 * clampf(seconds-12,0,4.5)
+		player.global_position = room.to_global(Vector3(-7,.04,z))
+		player.rotation.y = PI * (smoothstep(6,7,seconds)-smoothstep(11,12,seconds))
+		if i == 4:
 			rule.start_knock(chosen)
-		if i < 28:
-			var bolt := player.camera.global_position - player.global_basis.z * 1.5
-			Sfx.play_3d(&"ratchet_click",bolt,-9,1.6,.1)
-			if i % 4 == 0:
-				Sfx.play_3d(&"pop",bolt,-4)
+		if i%10 == 0 and rule.active:
+			print(seconds,"s  route ",rule._distance,"m  gain ",rule._strikes[-1].volume_db if not rule._strikes.is_empty() and is_instance_valid(rule._strikes[-1]) else -100)
 	var data := capture.get_buffer(capture.get_frames_available())
 	print(data.size()," frames at ",rate," dropped ",capture.get_discarded_frames()," active ",rule.active)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build"))

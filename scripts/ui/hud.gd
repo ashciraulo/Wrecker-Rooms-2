@@ -12,12 +12,10 @@ var player: Player
 var ring: ProgressRing
 var prompt: Label
 var cash_label: Label
-var tool_label: Label
 var hands_label: Label
 var subtitle: Label
 var subtitle_panel: PanelContainer
 var quota_label: Label
-var help_label: Label
 var shop: PanelContainer
 var shop_list: VBoxContainer
 var shop_cash: Label
@@ -28,7 +26,9 @@ var shop_tab: StringName = &"items"
 var shop_show_owned := false
 var pause: PanelContainer
 var shift_label: Label
-var powerup_label: Label
+var boosts: Control
+var controls: VBoxContainer
+var settings: VBoxContainer
 var summary_panel: PanelContainer
 var summary_label: Label
 var _summary_time := 0.0
@@ -67,15 +67,8 @@ func _ready() -> void:
 	quota_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	quota_label.add_theme_constant_override("line_spacing", 1)
 
-	tool_label = _label(root, "", 12, PAPER)
-	tool_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_place(tool_label, Vector2(1, 1), Rect2(-314, -46, 300, 36))
-
 	hands_label = _label(root, "", 11, Color(0.8, 0.8, 0.75))
-	_place(hands_label, Vector2(0, 1), Rect2(14, -44, 400, 18))
-
-	help_label = _label(root, "WASD move  Shift run  LMB unbolt  E use  Q drop  RMB throw  1-6 tools  Esc menu  F11 fullscreen  H hide", 9, Color(0.75, 0.75, 0.7, 0.8))
-	_place(help_label, Vector2(0, 1), Rect2(14, -22, 600, 14))
+	_place(hands_label, Vector2(0, 1), Rect2(14, -70, 400, 18))
 
 	subtitle_panel = PanelContainer.new()
 	_place(subtitle_panel, Vector2(0.5, 1), Rect2(-280, -120, 560, 40))
@@ -88,9 +81,10 @@ func _ready() -> void:
 	shift_label = _label(root, "", 14, AMBER)
 	shift_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(shift_label, Vector2(0.5, 0), Rect2(-200, 8, 400, 20))
-	powerup_label = _label(root, "", 11, Color(0.75, 0.9, 0.8))
-	_place(powerup_label, Vector2(0, 1), Rect2(14, -92, 400, 46))
-	powerup_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	boosts = preload("res://scripts/ui/boost_icons.gd").new()
+	boosts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(boosts)
+	_place(boosts, Vector2(0,1), Rect2(12,-49,80,36))
 	summary_panel = PanelContainer.new()
 	_place(summary_panel, Vector2(0.5, 0.5), Rect2(-160, -120, 320, 100))
 	summary_panel.visible = false
@@ -106,13 +100,11 @@ func _ready() -> void:
 	_build_pause(root)
 
 	GameState.cash_changed.connect(func(_c, d): if d > 0: Sfx.play_2d(&"cash_tick", -16.0))
-	GameState.tool_equipped.connect(func(_t): _refresh_tool())
 	GameState.quotas_changed.connect(_refresh_quota)
 	GameState.stats_changed.connect(_refresh_quota)
 	Prop.line_started.connect(_on_prop_line)
 	Prop.queue_finished.connect(func(): subtitle_panel.visible = false)
 	_shown_cash = GameState.cash
-	_refresh_tool()
 	_refresh_quota()
 
 
@@ -194,19 +186,7 @@ func _update_shift(delta: float) -> void:
 	else:
 		shift_label.text = "DAY %d   OFF THE CLOCK" % GameState.day
 		shift_label.modulate = Color(0.8, 0.8, 0.75)
-	var lines := PackedStringArray()
-	for pw in GameState.powerups:
-		if not GameState.owns(pw.id):
-			continue
-		var state := "ready"
-		if GameState.powerup_time.has(pw.id):
-			state = "%ds" % int(ceilf(GameState.powerup_time[pw.id]))
-		elif GameState.powerups_used.has(pw.id):
-			state = "used this shift"
-		elif not GameState.shift_active:
-			state = "ready next shift"
-		lines.append("[%s] %s: %s" % [pw.key_label, pw.display_name, state])
-	powerup_label.text = "\n".join(lines)
+	boosts.queue_redraw()
 	if summary_panel.visible:
 		_summary_time -= delta
 		if _summary_time <= 0.0:
@@ -249,7 +229,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
-		if shop.visible:
+		if pause.visible and controls.visible:
+			_show_controls(false)
+		elif shop.visible:
 			close_shop()
 		else:
 			toggle_pause()
@@ -271,14 +253,6 @@ func _on_prop_line(text: String, duration: float) -> void:
 	subtitle_panel.visible = true
 
 
-func _refresh_tool() -> void:
-	var t := GameState.get_tool()
-	var extra := ""
-	if t.bolts_at_once > 1:
-		extra = ", %d bolts at once" % t.bolts_at_once
-	tool_label.text = "%s\n%.1fs per bolt%s" % [t.display_name, GameState.bolt_time(t), extra]
-
-
 func _refresh_hands() -> void:
 	if player == null or player.held.is_empty():
 		hands_label.text = ""
@@ -286,22 +260,25 @@ func _refresh_hands() -> void:
 	var names := PackedStringArray()
 	for p in player.held:
 		names.append(p.def.display_name)
-	hands_label.text = "Carrying: " + ", ".join(names)
+	hands_label.text = ", ".join(names)
 
 
 func _refresh_quota() -> void:
 	var q := GameState.current_quota()
 	if q.is_empty():
-		quota_label.text = "TARGET MET\nKeep working."
+		quota_label.text = "TARGET MET"
 		return
 	var lines := PackedStringArray([q.title])
 	for t in q.tasks:
-		var mark := "x" if GameState.is_task_done(t) else " "
 		var prog := ""
 		var target := GameState.task_target(t)
-		if target > 1:
-			prog = " %d/%d" % [GameState.task_progress(t), target]
-		lines.append("%s%s [%s]" % [GameState.task_label(t), prog, mark])
+		if GameState.is_task_done(t):
+			prog = "   DONE"
+		elif target >= 1000:
+			prog = "   %d%%" % floori(100.0 * GameState.task_progress(t) / target)
+		elif target > 1:
+			prog = "   %d/%d" % [GameState.task_progress(t), target]
+		lines.append(GameState.task_label(t) + prog)
 	quota_label.text = "\n".join(lines)
 
 
@@ -314,10 +291,9 @@ var _hud_hidden := false
 
 func _menu_visibility() -> void:
 	var playing := not shop.visible and not pause.visible
-	for element in [cash_label, tool_label, hands_label, shift_label, powerup_label, prompt, ring]:
+	for element in [cash_label, hands_label, shift_label, boosts, prompt, ring]:
 		element.visible = playing
-	help_label.visible = playing and not _hud_hidden
-	quota_label.visible = help_label.visible
+	quota_label.visible = playing and not _hud_hidden
 
 
 func _build_shop(root: Control) -> void:
@@ -547,7 +523,8 @@ func _build_pause(root: Control) -> void:
 	pause.process_mode = Node.PROCESS_MODE_ALWAYS
 	root.add_child(pause)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 3)
+	settings = v
 	pause.add_child(v)
 	PanelKit.plate(v, "SHIFT PAUSED")
 	var sens_label := _label(v, "Mouse sensitivity", 11, PAPER)
@@ -567,7 +544,7 @@ func _build_pause(root: Control) -> void:
 	pause.visibility_changed.connect(func(): fullscreen.set_pressed_no_signal(GameState.is_fullscreen()))
 	v.add_child(AudioSettings.new())
 	# The game saves at clock-in and clock-out. Quitting mid-shift loses that shift.
-	for entry in [["Resume", toggle_pause],
+	for entry in [["Resume", toggle_pause], ["Controls", _show_controls.bind(true)],
 			["New game (wipes save)", func(): toggle_pause(); new_game_requested.emit()],
 			["Quit (lose current shift)", func():
 				if not GameState.shift_active:
@@ -583,7 +560,37 @@ func _build_pause(root: Control) -> void:
 		v.add_child(b)
 
 
+	controls = VBoxContainer.new()
+	controls.add_theme_constant_override("separation", 3)
+	pause.add_child(controls)
+	PanelKit.plate(controls, "CONTROLS")
+	for data in [["ACTION","KEYS","PAD"],["Move","WASD / arrows","Left stick"],["Look","Mouse","Right stick"],
+			["Sprint","Shift","L3"],["Jump","Space","A"],["Unbolt","Hold LMB","Hold RT"],
+			["Use / lift","E / F","X"],["Drop / throw","Q / RMB","B / RB"],["Tools","1–6 / wheel","D-pad L/R"],
+			["Coffee","R","Y"],["Overdrive","T","LB"],["Goals","H","—"],["Fullscreen","F11","—"],["Pause","Esc / P","Start"]]:
+		var row := HBoxContainer.new()
+		controls.add_child(row)
+		for i in 3:
+			var label := _label(row, data[i], 11, AMBER if data[0] == "ACTION" else PAPER)
+			label.custom_minimum_size.x = [94,103,78][i]
+	var back := Button.new()
+	back.text = "Back"
+	back.pressed.connect(_show_controls.bind(false))
+	controls.add_child(back)
+	controls.hide()
+
+
+func _show_controls(on: bool) -> void:
+	settings.visible = not on
+	controls.visible = on
+	if on:
+		controls.get_child(-1).grab_focus()
+	elif pause.visible:
+		settings.get_child(-3).grab_focus()
+
+
 func toggle_pause() -> void:
+	_show_controls(false)
 	pause.visible = not pause.visible
 	_menu_visibility()
 	get_tree().paused = pause.visible

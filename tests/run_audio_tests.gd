@@ -229,7 +229,10 @@ func test_valve_range() -> void:
 	var beyond := Sfx.valve_knock(Vector3.RIGHT*60, Vector3.ZERO, 1)
 	check(far.bus == &"Sightings" and far.max_distance == 0.0, "pipe warning has no hard cutoff")
 	check(far.attenuation_model == AudioStreamPlayer3D.ATTENUATION_DISABLED, "no double attenuation")
-	check(far.volume_db >= -5 and far.volume_db < near.volume_db, "distant valve loses at most 4 dB")
-	check(beyond.volume_db >= -5 and beyond.pitch_scale > far.pitch_scale, "urgent pipe carries beyond selection range")
+	check(near.volume_db - far.volume_db > 11 and far.volume_db >= -16, "distinct near and far levels")
+	check(beyond.volume_db >= -16 and beyond.pitch_scale > far.pitch_scale, "urgent pipe carries beyond selection range")
 	check(far.global_position.x == PressureRule.FAR and near.global_position.x == -2, "each knock comes from the valve")
+	var front := far.volume_db
+	Sfx.position_valve(far,far.global_position,PressureRule.FAR,-1)
+	check(far.volume_db <= front - 4.9, "turning away muffles the pipe")
 	await get_tree().create_timer(1).timeout

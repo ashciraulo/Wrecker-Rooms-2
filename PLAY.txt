@@ -1,4 +1,4 @@
-WRECKER ROOMS    /    0.4.4   KNOCKS    /    WINDOWS x64
+WRECKER ROOMS    /    0.4.5   AFTERHOURS    /    WINDOWS x64
 Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
 Run the executable. Clock in at the Workshop before starting work.
 
@@ -11,8 +11,8 @@ Hire Gofers from Items between shifts. Open Fleet to assign a specialist.
 Courier moves parts. Heavy can lift engines. Warp teleports cargo. Wreck strips cars.
 
 In Staff Quarters, get onto a numbered square and stay still through roll call.
-In Pipeworks, follow the valve bearing and hold E to bleed the knocking pipe.
-Distance is straight-line, so allow for walls.
+In Pipeworks, turn toward the knocks and follow them around corners.
+Hold E at the flashing valve to bleed it. See Pause > Controls for all bindings.
 
 Existing saves share the Wrecker Rooms profile. On first loading an older
 save the game attempts to preserve it as save.pre-fleet.json beside save.json.

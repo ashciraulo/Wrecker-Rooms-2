@@ -9,20 +9,16 @@
 		"If one knocks, turn its valve. The red wheel. Quickly. Before it stops knocking."
 	],
 	"pressure_rule_intro": [
-		"Hear that? That's a pipe knocking. Follow the noise. Red wheel, red light.",
-		"Hold the wheel and turn it. You've done it before. You don't remember? You have."
+		"Hear that double knock? Follow it to the red wheel. Hold it until the pressure drops."
 	],
 	"pressure_bled": [
-		"There. You see? Nothing happened. Nothing ever happens.",
-		"Good. That pipe's been fine for years.",
-		"Lovely. I'll log that as routine. It was routine.",
-		"You're shaking. Why are you shaking? It was a valve."
+		"That's got it. Pressure's coming down.",
+		"Thanks. I'll put that down as routine maintenance.",
+		"There. Nice and quiet again."
 	],
 	"long_way_denial": [
-		"That corridor's always been that long. You're tired.",
-		"Corridor seven? Sixty metres. It says so on the log. It's always said so.",
-		"Are you counting your steps again? You shouldn't. It upsets you.",
-		"Nothing's moved. I'd know. I'm the building."
+		"Still walking? I just checked the plans. That hall's sixty metres.",
+		"You passed that light already? Must be two with the same number."
 	],
 	"bought_air_lines": [
 		"Air lines. Every tool you own, a little faster. You'll barely feel your hands."
@@ -31,7 +27,7 @@
 		"Greased rails. The cars come down quicker now. They always came down this quick."
 	],
 	"pipe_quota_1_done": [
-		"Lovely work. Same as yesterday. You did this yesterday, didn't you? You did."
+		"Two shells through the crusher. Now, about that noise in the pipes…"
 	],
 	"pipe_stretch_1": [
 		"That's not a change, that's what we agreed. Read it again. As agreed."
@@ -40,7 +36,7 @@
 		"Done. I've updated the log. The log says you finished early. You didn't, but it's kinder."
 	],
 	"pipe_quota_3_done": [
-		"Unchanged, as promised. I never change anything. You're thinking of someone else."
+		"I've filed your maintenance sheet. If the figures look different tomorrow, use the new ones."
 	],
 	"pipe_stretch_2": [
 		"Eighteen. It was always eighteen. Look, it's written down."

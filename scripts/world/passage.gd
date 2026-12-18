@@ -152,6 +152,10 @@ func _build_copy(copy_name: String, xf: Transform3D, own_leg: float, other_leg: 
 	root.name = copy_name
 	add_child(root)
 	root.global_transform = xf
+	# Bridge the wall thickness between the two floor slabs.
+	var sill := .2 if copy_name == "Near" else .3 if area_id == &"undercroft" else 0.0
+	if sill > 0:
+		Art.solid(root, Vector3(0,-.082,sill/2), Vector3(AreaDoor.DOORWAY_W,.2,sill), floor_mat)
 	var t := turn
 	var h := WIDTH / 2
 	var w := WALL

@@ -69,8 +69,8 @@
 		"I fixed the spelling. And the rest of it."
 	],
 	"wash_idle": [
-		"It's very quiet in here when you stop. Don't stop.",
-		"The lanes are waiting. The cars are waiting. I'm waiting."
+		"You've gone quiet. Can you still hear me over the pumps?",
+		"Mind your footing if you're taking a break. The drains back up."
 	],
 	"wash_quota_1_done": [
 		"Look at you. Rust doesn't stand a chance.",

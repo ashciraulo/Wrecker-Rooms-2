@@ -450,7 +450,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var p := workshop.player
 	var l := to_local(p.global_position)
-	if l.z > LOOP_WRAP or absf(l.x) > CORR + 0.5:
+	if l.z > LOOP_WRAP or l.z < LOOP_WRAP - 3.0 or absf(l.x) > CORR:
 		return
 	var moving_north: bool = p.velocity.dot(global_basis * Vector3(0, 0, -1)) > 0.05
 	var facing_north: bool = (-p.global_basis.z).dot(global_basis * Vector3(0, 0, -1)) > 0.0

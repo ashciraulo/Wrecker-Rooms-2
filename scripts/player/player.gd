@@ -319,7 +319,7 @@ func _prompt_for(target: Object) -> String:
 	if target == null:
 		return ""
 	if (target is Bolt or (target is Part and not target.attached)) and not GameState.shift_active:
-		return "Off the clock. Clock in at the time clock to start work."
+		return "Off the clock"
 	if target is Bolt:
 		var blocked: Array[String] = target.part.blocked_by()
 		if not blocked.is_empty():
@@ -329,12 +329,12 @@ func _prompt_for(target: Object) -> String:
 		if target.needs_crowbar():
 			return "Glued down for display. Needs the crowbar"
 		if not held.is_empty():
-			return "Hands full  [Q] drop  [RMB] throw"
+			return "Hands full"
 		if target.glued:
-			return "[Hold LMB] Pry off glued bolt  (%s, %d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
+			return "Pry %s  (%d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
 		if target.rusted:
-			return "[Hold LMB] Grind off rusted bolt  (%s, %d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
-		return "[Hold LMB] Unbolt %s  (%d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
+			return "Grind %s  (%d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
+		return "Unbolt %s  (%d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
 	if target is Part:
 		if target.attached:
 			var blocked: Array[String] = target.blocked_by()

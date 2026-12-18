@@ -23,6 +23,14 @@ var _queue: Array[String] = []
 var _current := ""
 var _timer := 0.0
 var _speaking := false
+const QUIET_TIME := 40.0
+const OPTIONAL := ["idle", "yard_idle", "wash_idle", "wrong_channel", "long_way_denial",
+	"exit_hall_nag", "exit_hall_insist", "phantom_door_again", "detour_again"]
+var _quiet := 0.0
+var _aside := false
+var _reply := ""
+var _gap := 0.0
+var _last := {}
 
 
 func _ready() -> void:
@@ -51,15 +59,60 @@ func event(name: String, once: bool = true) -> bool:
 	return true
 
 
-## Plays one random line for an event (for repeatable chatter like "idle").
-func event_random(name: String) -> void:
-	if lines.has(name) and not _speaking:
-		say(lines[name].pick_random())
+func _target_close() -> bool:
+	var pending := 0
+	var near := false
+	for task in GameState.current_quota().get("tasks", []):
+		if GameState.is_task_done(task):
+			continue
+		pending += 1
+		var goal := GameState.task_target(task)
+		var progress := GameState.task_progress(task)
+		if progress > 0 and (goal - progress <= 1 or progress >= goal * .9):
+			if task.has("stretch") and goal == int(task.target):
+				return true
+			near = true
+		elif goal == 1:
+			near = true
+	return pending == 1 and near
+
+
+func _safe_for_aside() -> bool:
+	var director := HorrorDirector.find(get_tree())
+	return (GameState.shift_active and GameState.shift_time_left > 25 and not shopping
+		and not held and not (director and director.is_quiet()) and not _target_close())
+
+
+func event_random(name: String) -> bool:
+	if not lines.has(name) or lines[name].is_empty():
+		return false
+	var optional := name in OPTIONAL
+	if optional and (is_speaking() or _quiet > 0 or not _safe_for_aside()):
+		return false
+	if _speaking and not _aside:
+		return false
+	var index: int = randi() % lines[name].size()
+	if index == _last.get(name,-1):
+		index = (index + 1) % lines[name].size()
+	_last[name] = index
+	say(lines[name][index])
+	if optional and not muted:
+		_aside = true
+		if name == "wrong_channel":
+			_reply = lines["wrong_channel_reply"][index]
+	return true
 
 
 func say(text: String) -> void:
 	if muted:
 		return
+	# A real event can interrupt an aside or cancel its pending correction.
+	_reply = ""
+	_gap = 0
+	if _aside:
+		_aside = false
+		_speaking = false
+		queue_finished.emit()
 	_queue.append(text)
 	if not _speaking and not held:
 		Sfx.play_2d(&"pa_chime", -8.0)
@@ -97,6 +150,10 @@ func skip() -> void:
 
 
 func clear() -> void:
+	_quiet = 0
+	_aside = false
+	_reply = ""
+	_gap = 0
 	_queue.clear()
 	_current = ""
 	held = false
@@ -106,6 +163,10 @@ func clear() -> void:
 
 func _next() -> void:
 	if _queue.is_empty():
+		_quiet = QUIET_TIME
+		_aside = false
+		if not _reply.is_empty():
+			_gap = 1.25
 		_speaking = false
 		queue_finished.emit()
 		return
@@ -117,6 +178,15 @@ func _next() -> void:
 
 
 func _process(delta: float) -> void:
+	_quiet = maxf(0, _quiet - delta)
+	if _gap > 0:
+		_gap = maxf(0, _gap-delta)
+		if _gap == 0:
+			var line := _reply
+			_reply = ""
+			if _safe_for_aside() and not is_speaking() and not muted:
+				say(line)
+				_aside = true
 	if _speaking:
 		_timer -= delta
 		if _timer <= 0.0:

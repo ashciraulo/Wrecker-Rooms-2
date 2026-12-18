@@ -335,8 +335,7 @@ func _gofers_watch() -> bool:
 func _prop_wrong_channel() -> bool:
 	if Prop.is_speaking():
 		return false
-	Prop.event_random("wrong_channel")
-	return true
+	return Prop.event_random("wrong_channel")
 
 
 func _wall_clock() -> bool:

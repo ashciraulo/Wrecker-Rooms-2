@@ -201,7 +201,7 @@ func test_pressure_bled() -> void:
 	var d: float = v.global_position.distance_to(ws.player.global_position)
 	check(d >= PressureRule.NEAR - 0.1 and d <= PressureRule.FAR + 0.1, "the knocking valve is a walk away (%.1f m)" % d)
 	rule.start_knock(v)
-	check(rule._alert.visible and rule._alert.text.contains("HOLD E"), "persistent valve instructions")
+	check(rule._distance >= d - .2 and rule._distance < 65, "sound follows a bounded route")
 	check(rule.active and v.knocking, "it knocks")
 	check(Sfx._live.get(&"cue.valve_knock",0) > 0, "warning starts with an immediate directional strike")
 	var initial_gap := rule._knock_t
@@ -212,7 +212,7 @@ func test_pressure_bled() -> void:
 	check(v.get_hold_time() > 0.5, "turning the wheel takes a hold")
 	v.interact(ws.player)
 	check(not rule.active and not v.knocking, "turning it ends the knocking")
-	check(not rule._alert.visible, "warning clears on bleed")
+	check(rule._strikes.is_empty(), "bleeding stops active sounds")
 	check(gs.get_stat(&"valves_bled") == 1 and failed_reasons.is_empty(), "counted, no failure")
 	await _free(ws)
 

@@ -97,7 +97,19 @@ func _build() -> void:
 
 
 func _build_floor() -> void:
-	# Dark floor to the edge of the fog. No walls. No ceiling.
+	# Stop the player and loose parts at the drop beyond the last conveyor.
+	# Mesh rails keep the boundary visible without closing off the fog.
+	for side in [-1,1]:
+		for axis in [Vector3.RIGHT, Vector3.BACK]:
+			var tangent: Vector3 = Vector3.BACK if axis == Vector3.RIGHT else Vector3.RIGHT
+			var rim: Vector3 = axis * side * (FLOOR_HALF - .24)
+			var barrier := StaticBody3D.new()
+			add_child(barrier)
+			Greybox.box_shape(barrier, rim + Vector3.UP*1.55, tangent*140 + Vector3.UP*3.3 + axis*.24)
+			for y in [.12,.62,1.15]:
+				Art.box(self,rim+Vector3.UP*y,tangent*140+Vector3.UP*.09+axis*.09,Art.surface("yellow_line"))
+			for i in range(-69,70,3):
+				Art.box(self,rim+tangent*i+Vector3.UP*.6,Vector3(.12,1.2,.12),Art.surface("steel_dark"))
 	Art.solid(self, Vector3(0, -0.1, 0), Vector3(FLOOR_HALF * 2.0, 0.2, FLOOR_HALF * 2.0), Art.surface("concrete", Color(0.36, 0.36, 0.38)))
 	var plate := Art.paint(Color(0.24, 0.24, 0.25), "diamond_plate", 0.5)
 	for z in [-4.0, 4.0]:

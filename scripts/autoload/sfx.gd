@@ -29,6 +29,7 @@ const DUCK_DB := -7.0
 const FOCUS_DEPTH := {&"SFX": 9.0, &"Ambience": 8.0, &"Music": 10.0, &"Voice": 4.0, &"UI": 5.0}
 var _focus := 0.0
 var _hold := 0.0
+var _valve_hold := 0.0
 
 ## id -> Array of AudioStream variants.
 var sounds: Dictionary = {}
@@ -63,7 +64,9 @@ func _process(delta: float) -> void:
 	_duck = move_toward(_duck, 1.0 if talking else 0.0, delta * (4.0 if talking else 1.0))
 	var previous := _focus
 	if not get_tree().paused:
-		_focus = move_toward(_focus, 1.0 if _hold > 0 else 0.0, delta / (.055 if _hold > 0 else .85))
+		var target := 1.0 if _hold > 0 else (.55 if _valve_hold > 0 else 0.0)
+		_valve_hold = maxf(0, _valve_hold - delta)
+		_focus = move_toward(_focus, target, delta / (.055 if _hold > 0 else .85))
 		_hold = maxf(0, _hold - delta)
 	for bus in FOCUS_DEPTH:
 		if previous != _focus or bus in [&"Music", &"Ambience"]:
@@ -74,6 +77,12 @@ func _offset(bus: StringName) -> float:
 	var pa := DUCK_DB * _duck if bus in [&"Music", &"Ambience"] else 0.0
 	# Two competing requests for quiet never add together.
 	return minf(pa, -_focus * float(FOCUS_DEPTH.get(bus,0)))
+
+
+# Keep the room quieter between strikes without pulsing on every hit.
+func focus_valve() -> void:
+	if get_volume(&"SFX") > .001:
+		_valve_hold = .2
 
 
 func focus_sighting(seconds := 1.65) -> void:
@@ -92,14 +101,23 @@ func sighting(id: StringName, pos: Vector3, db: float, pitch: float, jitter: flo
 	return p
 
 
-## Each double strike is panned from the actual valve. Sample the distance
-## at each strike and limit the loss across the search area to four dB.
+# Keep a distant strike audible. Increase its level and brightness as the
+# listener approaches. A rear source also sounds duller than a front source.
+func position_valve(p: AudioStreamPlayer3D, pos: Vector3, distance: float, facing: float) -> void:
+	p.global_position = pos
+	var far := clampf((distance - 1.0) / 38.0, 0, 1)
+	var behind := clampf(-facing, 0, 1)
+	p.volume_db = -1.0 - 15.0 * pow(far, .78) - 5.0 * behind
+	p.attenuation_filter_cutoff_hz = lerpf(8200, 1550, far) * (1.0 - .48*behind)
+	p.attenuation_filter_db = -9.0
+
+
 func valve_knock(pos: Vector3, listener: Vector3, urgency: float) -> AudioStreamPlayer3D:
-	var far := smoothstep(2.0, 34.0, pos.distance_to(listener))
-	var p := sighting(&"valve_knock", pos, -1.0 - 4.0 * far, lerpf(1.0, 1.15, urgency), .012)
+	var p := sighting(&"valve_knock", pos, -6, lerpf(1.0, 1.15, urgency), .008)
 	if p:
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-		p.attenuation_filter_db = 0.0
+		p.panning_strength = 1.65
+		position_valve(p, pos, pos.distance_to(listener), 1.0)
 	return p
 
 

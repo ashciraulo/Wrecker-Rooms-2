@@ -676,7 +676,10 @@ func test_catalogue_tabs() -> void:
 	hud.close_shop()
 	check(hud.cash_label.visible and hud.quota_label.visible, "gameplay HUD restored")
 	hud.toggle_pause()
-	check(not hud.help_label.visible, "control hints hidden during pause")
+	check(not hud.boosts.visible, "boost icons hidden during pause")
+	hud._show_controls(true)
+	check(hud.controls.visible and not hud.settings.visible, "controls have their own pause page")
+	hud._show_controls(false)
 	hud.toggle_pause()
 	await _free(ws)
 

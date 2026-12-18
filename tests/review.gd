@@ -43,6 +43,8 @@ func run():
 	ws.hud.subtitle_panel.hide()
 	ws.hud.toggle_pause()
 	await shot("pause")
+	ws.hud._show_controls(true)
+	await shot("controls")
 	ws.hud.toggle_pause()
 	var room := ws.get_area(&"pipeworks") as Pipeworks
 	GameState.quota_index = GameState.area_first_set("pipeworks")+3
@@ -50,8 +52,14 @@ func run():
 	ws.player.global_position = room.to_global(room.arrive_pos)
 	ws.player.rotation.y = room.arrive_yaw
 	ws.sync_areas()
+	GameState.owned[&"coffee"] = 1
+	GameState.owned[&"overdrive"] = 1
 	GameState.start_shift()
+	GameState.use_powerup(&"coffee")
 	var rule := ws.find_children("*","PressureRule",true,false)[0] as PressureRule
+	Prop.clear()
+	ws.hud.subtitle_panel.hide()
+	GameState.flags["pressure_rule.seen"] = true
 	rule.start_knock(rule.pick_valve())
 	await shot("pressure")
 	rule._cancel()

@@ -15,7 +15,7 @@
 		"Listen to that. Beautiful."
 	],
 	"first_deposit": [
-		"Ooh. Thank you. That one was... great. Great work."
+		"There. That's your first payment. You'll hear that sound a lot."
 	],
 	"blocked_hint": [
 		"Some parts hide behind others. Bonnet before the battery, bumper before the radiator. You'll learn."
@@ -37,11 +37,11 @@
 		"Engines are where the real money is. Lift with your legs."
 	],
 	"clock": [
-		"Punched in. 7:58. Right on time, as always."
+		"There you are. I've got you down for 7:58."
 	],
 	"idle": [
-		"Everything okay over there? Just checking in. No pressure.",
-		"The cars won't strip themselves. Not yet, anyway."
+		"Still there? I haven't heard your tools in a while.",
+		"Take your time. I'll leave the clock running."
 	],
 	"quota_1_done": [
 		"Look at you! Goals smashed. I knew I picked right.",
@@ -107,8 +107,13 @@
 		"Don't stay late. I mean that kindly. The workshop isn't ours after hours."
 	],
 	"wrong_channel": [
-		"...no, that one's still working. Leave it in bay two. Oh. Sorry, wrong channel.",
-		"Has anyone seen Dale? Dale's card is still in the rack. ...Ignore me.",
-		"Night crew, you're on in five. ...That wasn't for you."
+		"Night crew, please report to the workshop. Your shift starts in five minutes.",
+		"Has anyone seen Dale? His card's still in the rack.",
+		"Dispatch, hold the next delivery. We've still got someone on the floor."
+	],
+	"wrong_channel_reply": [
+		"Uh… sorry. That wasn't meant for you. Please ignore it.",
+		"Sorry, wrong channel. If you do see him, tell him to clock out.",
+		"Oh. You could hear that? Sorry. Carry on."
 	]
 }
