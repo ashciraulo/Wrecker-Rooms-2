@@ -1,18 +1,18 @@
 class_name WashBay
 extends WreckArea
 ## Area 3: the Wash Bay. A huge tiled car wash under teal fluorescent light: three wash lanes
-## running north-south with three cars in each, a brush gantry parked at the north end of
+## running north-south with two cars between them, a brush gantry parked at the north end of
 ## every lane, drains, steam, and a flooded fourth lane on the west side with a wreck sunk in
-## it. Reached through Workshop door 03 once the Wash Bay key is bought.
+## it. Reached through a gate in the Back Lot's south fence once the Wash Bay key is bought.
 ##
 ## The cars here are older and rusted: some bolts are rusted solid and need the angle
 ## grinder. Some have a note from a past worker tucked on the dash (WorkerNote).
 ##
 ## Layout, in this node's space (+Z is south, the cars face north):
 ##   - lanes at x = -11, 0, 11, each 4.2 m wide, from z = -16 to z = 6.5
-##   - bays at z = -12, -5, 2 in each lane
-##   - a cross aisle at z = 9, and the hub (board, clock, catalogue) on the south wall
-##   - the door back to the Workshop on the east wall, near the hub
+##   - two bays at z = 2, in the middle and east lanes
+##   - a cross aisle at z = 9, and the hub (Chute, board, clock, catalogue) on the south wall
+##   - the doorway to the hallway back to the Workshop on the east wall, near the hub
 ##   - the flooded lane along the west wall
 ## The lane rule (WashRule) runs the gantries; is_in_lane() says who's in the way.
 
@@ -23,7 +23,9 @@ const LANES := [-11.0, 0.0, 11.0]
 const LANE_HALF := 2.1
 const LANE_NORTH := -16.0
 const LANE_SOUTH := 6.5
-const BAY_Z := [-12.0, -5.0, 2.0]
+## Two cars, at the south end of the middle and east lanes, nearest the door and the way
+## back (Ash, 2026-12-17: no area needs more than two; the rest of the hall stays empty).
+const BAYS := [Vector3(0.0, 0, 2.0), Vector3(11.0, 0, 2.0)]
 const AISLE_Z := 9.0
 const GANTRY_PARK := -16.6
 const CHUTE_POS := Vector3(0, 0, 16.9)
@@ -43,7 +45,6 @@ var gantries: Array[Node3D] = []
 ## The amber lamps for each lane: Array of Arrays of MeshInstance3D.
 var lane_lamps: Array = []
 var lane_lights: Array[OmniLight3D] = []
-var door: AreaDoor
 var _mats := {}
 
 
@@ -58,20 +59,20 @@ func _init() -> void:
 	car_colors = COLORS
 	respawn_delay_base = 10.0
 	respawn_upgrade = &"wash_feeder"
-	gofer_upgrade = &"wash_gofer"
-	arm_upgrade = &"wash_arm"
 	arrive_pos = Vector3(18.4, 0.1, 12.0)
 	arrive_yaw = PI / 2
+	arrive_event = "enter_wash_bay"
+	# The hallway from the Workshop comes in through the east wall, by the walkway.
+	entrance = Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(HALL.x + 0.2, 0, DOOR_POS.z))
 	grade = {"shadow_tone": Vector3(0.86, 1.0, 0.98), "highlight_tone": Vector3(0.94, 1.02, 1.0),
 		"saturation": 0.8, "contrast": 1.06}
-	for z in BAY_Z:
-		for x in LANES:
-			bays.append({"pos": Vector3(x, 0, z), "yaw": PI / 2})
+	for b in BAYS:
+		bays.append({"pos": b, "yaw": PI / 2})
 
 
-## Lane of each bay (bays are listed row by row, lanes west to east).
+## Lane of each bay.
 static func lane_of_bay(i: int) -> int:
-	return i % LANES.size()
+	return LANES.find(BAYS[i].x)
 
 
 func _make_environment() -> Environment:
@@ -102,7 +103,6 @@ func _build() -> void:
 	_build_pool()
 	add_hub(CHUTE_POS, PI)
 	_build_hub_dressing()
-	_build_doors()
 	_build_lights()
 	_build_decor()
 	ambience = WashAmbience.new()
@@ -146,10 +146,17 @@ func _build_hall() -> void:
 	var W := HALL.x
 	var D := HALL.y
 	var H := HEIGHT
-	Art.solid(self, Vector3(0, -0.1, 0), Vector3(W * 2 + 1, 0.2, D * 2 + 1), _mat("floor"))
-	Art.solid(self, Vector3(0, H + 0.1, 0), Vector3(W * 2 + 1, 0.2, D * 2 + 1), _mat("ceiling"))
+	Art.solid(self, Vector3(0, -0.1, 0), Vector3(W * 2 + 0.4, 0.2, D * 2 + 1), _mat("floor"))
+	Art.solid(self, Vector3(0, H + 0.1, 0), Vector3(W * 2 + 0.4, 0.2, D * 2 + 1), _mat("ceiling"))
+	# The east wall is two pieces and a lintel round the doorway from the Workshop's hallway.
+	var gz := DOOR_POS.z
+	var gw := AreaDoor.DOORWAY_W
+	var north := gz - gw / 2 + D
+	var south := D - gz - gw / 2
+	Art.solid(self, Vector3(W + 0.1, (AreaDoor.DOORWAY_H + H) / 2, gz), Vector3(0.2, H - AreaDoor.DOORWAY_H, gw), _mat("wall"))
 	for w in [[Vector3(0, H / 2, -D - 0.1), Vector3(W * 2, H, 0.2)], [Vector3(0, H / 2, D + 0.1), Vector3(W * 2, H, 0.2)],
-			[Vector3(-W - 0.1, H / 2, 0), Vector3(0.2, H, D * 2)], [Vector3(W + 0.1, H / 2, 0), Vector3(0.2, H, D * 2)]]:
+			[Vector3(-W - 0.1, H / 2, 0), Vector3(0.2, H, D * 2)], [Vector3(W + 0.1, H / 2, -D + north / 2), Vector3(0.2, H, north)],
+			[Vector3(W + 0.1, H / 2, D - south / 2), Vector3(0.2, H, south)]]:
 		Art.solid(self, w[0], w[1], _mat("wall"))
 		var band: Vector3 = w[1] + Vector3(0.04, 0, 0.04)
 		band.y = 1.2
@@ -312,19 +319,6 @@ func _build_hub_dressing() -> void:
 		Art.quad(self, Vector3(x + LANE_HALF + 0.4, 1.7, LANE_SOUTH + 0.47), Vector2(0.45, 0.3), _mat("sign"), Vector3(0, 0, 0))
 
 
-func _build_doors() -> void:
-	door = AreaDoor.new()
-	door.name = "WorkshopDoor"
-	door.workshop = workshop
-	door.label_text = "WORKSHOP"
-	door.prompt_text = "[E] Workshop and Chute"
-	add_child(door)
-	door.position = DOOR_POS
-	door.rotation.y = -PI / 2
-	door.target_pos = Workshop.threshold(area_id)
-	door.target_yaw = PI / 2
-
-
 func _build_lights() -> void:
 	# Tube lights in rows over each lane and walkway: cold white-teal.
 	var tube := Art.surface("tube", Color(0.85, 1.0, 0.98))
@@ -346,18 +340,11 @@ func _build_lights() -> void:
 
 
 func _build_decor() -> void:
-	# Spare brushes hanging from the roof along the east wall, a hose reel, a mop bucket.
-	for i in 3:
-		var p := Vector3(18.2, 4.6, -12.0 + i * 3.0)
-		Art.cylinder(self, p + Vector3(0, 1.4, 0), 0.02, 1.6, Art.surface("steel_dark"), 4)
-		Art.cylinder(self, p, 0.42, 2.2, _mat("brush"), 10)
-	Art.cylinder(self, Vector3(19.6, 1.4, -2.0), 0.5, 0.25, Art.paint(Color(0.75, 0.2, 0.12), "painted_metal"), 12, Vector3(0, 0, PI / 2))
-	Art.solid(self, Vector3(16.5, 0.25, 4.5), Vector3(0.5, 0.5, 0.5), Art.paint(Color(0.85, 0.7, 0.1), "painted_metal"))
 	# Drain channel along the south cross aisle.
 	Art.box(self, Vector3(0, 0.012, AISLE_Z + 1.2), Vector3(36.0, 0.01, 0.3), _mat("grate"))
 	# Puddles everywhere.
 	var wet := Art.surface("oil_stain", Color(0.6, 0.85, 0.85))
-	for i in 18:
+	for i in 8:
 		var p := Vector3(_rng.randf_range(-12, 18), 0.006 + i * 0.0004, _rng.randf_range(-15, 12))
 		var s := _rng.randf_range(0.6, 1.8)
 		Art.floor_decal(self, p, Vector2(s, s * 0.7), wet, _rng.randf() * TAU)
@@ -419,6 +406,12 @@ func _on_car_spawned(car: Car, _bay: int) -> void:
 	WorkerNote.maybe_place(car, _rng)
 
 
+## Where the door down to the Undercroft goes (area space, facing +Z into the hall): the
+## north wall, east of lane 3. The Undercroft builds it there.
+func undercroft_door_spot() -> Transform3D:
+	return Transform3D(Basis(), Vector3(16.5, 0, -HALL.y + 0.06))
+
+
 ## Arms stand on the walkway to the west of their car, clear of the lane and the gantry.
 func arm_mount(i: int) -> Transform3D:
 	var b: Dictionary = bays[i]
@@ -439,10 +432,6 @@ func gofer_route(from: Vector3, dest: Vector3) -> Array[Vector3]:
 	for p in pts:
 		out.append(to_global(p) * Vector3(1, 0, 1) + Vector3(0, global_position.y, 0))
 	return out
-
-
-func gofer_home(i: int) -> Vector3:
-	return Vector3(-3.0 + i * 0.9, 0, AISLE_Z + 2.4)
 
 
 func _on_part_consumed(part: Part, value: int) -> void:

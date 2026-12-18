@@ -1,4 +1,5 @@
 {
+	"_comment": "Quota sets for the Workshop. Stat keys: earned (total cash), crushed, removed.<category>, delivered.<category>, owned.<item id>.",
 	"sets": [
 		{
 			"title": "GOALS",
@@ -63,8 +64,8 @@
 				},
 				{
 					"stat": "earned",
-					"target": 900,
-					"label": "Earn ${target} in total"
+					"target": 800,
+					"label": "Earn $800 in total"
 				}
 			]
 		},
@@ -84,13 +85,13 @@
 				},
 				{
 					"stat": "delivered.engines",
-					"target": 3,
-					"label": "Deliver 3 engine blocks"
+					"target": 2,
+					"label": "Deliver 2 engine blocks"
 				},
 				{
 					"stat": "earned",
-					"target": 1500,
-					"label": "Earn ${target} in total"
+					"target": 1600,
+					"label": "Earn $1,600 in total"
 				}
 			]
 		},
@@ -105,18 +106,18 @@
 				},
 				{
 					"stat": "gofer_deliveries",
-					"target": 36,
-					"label": "Let the Gofers deliver {target} parts"
+					"target": 20,
+					"label": "Let the Gofers deliver 20 parts"
 				},
 				{
 					"stat": "crushed",
-					"target": 14,
-					"label": "Crush {target} shells in total"
+					"target": 10,
+					"label": "Crush 10 shells in total"
 				},
 				{
 					"stat": "earned",
-					"target": 2320,
-					"label": "Earn ${target} in total"
+					"target": 2300,
+					"label": "Earn $2,300 in total"
 				}
 			]
 		}

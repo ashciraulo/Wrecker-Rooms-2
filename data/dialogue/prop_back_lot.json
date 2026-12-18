@@ -1,7 +1,7 @@
 {
 	"_comment": "Prop's PA lines for the Back Lot. Act 2: moving goalposts. Each key is an event; lines play in order.",
 	"bought_back_lot_key": [
-		"There it is. Behind the shelf. I had it moved for you.",
+		"Go and have a look at the parts shelf. I'm having it moved for you.",
 		"Fresh air! Well. Air."
 	],
 	"enter_back_lot": [
@@ -49,7 +49,7 @@
 	],
 	"bl_quota_5_done": [
 		"That's the yard done. Well. The yard is never done. But you are, for now.",
-		"There's a wash bay behind door 03 in the Workshop. It's been closed a while.",
+		"Back in the Workshop, there's another door on the left wall. The Showroom. Front of house.",
 		"The key's in the catalogue. Staff price. You're staff. You'll always be staff."
 	],
 	"stretch": [

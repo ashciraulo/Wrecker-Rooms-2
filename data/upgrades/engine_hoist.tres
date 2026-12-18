@@ -6,9 +6,11 @@
 script = ExtResource("1_up")
 id = &"engine_hoist"
 display_name = "Engine hoist"
-price = 175
+price = 250
 description = "Lets you lift and haul engine blocks, the biggest payout on a car. You'll walk slowly while you do."
 max_level = 1
 price_growth = 1.0
 requires = &""
 min_quota = 1
+shop_tab = &"items"
+shop_group = "Carrying"

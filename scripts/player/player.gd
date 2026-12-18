@@ -7,11 +7,20 @@ signal work_progress(value: float, active: bool)
 signal hands_changed
 
 const REACH := 2.4
+## With the parts magnet, loose parts can be picked up from this far.
+const MAGNET_REACH := 7.0
+## Aim assist: looking within this distance of a loose part (or a bolt) counts as looking at it,
+## so small parts don't need pixel-perfect aim.
+const AIM_ASSIST_RADIUS := 0.14
 const WALK := 4.0
 const SPRINT := 6.5
 const ACCEL := 12.0
 const JUMP := 4.6
 const EYE := 1.6
+## How far the camera draws. Every area is fogged out well before this, and the nearest
+## other area is ~140 m away, so this stops the renderer drawing areas hundreds of metres
+## off behind walls (which it otherwise does whenever they're in front of you).
+const VIEW_DISTANCE := 120.0
 
 var mouse_sensitivity := 0.0025
 var pad_sensitivity := 3.0
@@ -55,8 +64,8 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.position.y = EYE
 	camera.fov = 75.0
-	camera.far = 105.0
 	camera.near = 0.03
+	camera.far = VIEW_DISTANCE
 	camera.current = true
 	add_child(camera)
 	hold_point = Node3D.new()
@@ -73,9 +82,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
-	if event is InputEventKey and event.keycode==KEY_V and event.pressed and not event.echo:
-		transmit_load()
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_look(event.relative * mouse_sensitivity)
 	elif event.is_action_pressed(&"interact"):
 		_interact()
@@ -127,11 +134,46 @@ func _physics_process(delta: float) -> void:
 			velocity.y = JUMP
 	else:
 		velocity.y -= ProjectSettings.get_setting("physics/3d/default_gravity") * delta
+	if is_on_floor() and velocity.y <= 0.0:
+		_step_up(Vector3(velocity.x, 0, velocity.z) * delta)
 	move_and_slide()
 	_update_camera_feel(delta)
 	_update_target()
 	if not _update_hold(delta):
 		_update_work(delta)
+
+
+# Sweep the capsule first. A short forward probe finds the top of a kerb
+# beyond the rounded foot, without spending any horizontal movement twice.
+const STEP_HEIGHT := 0.21
+var _step_lag := 0.0
+
+func _step_up(motion: Vector3) -> void:
+	if motion.length_squared() < 0.000001:
+		return
+	var start := global_transform
+	if not test_move(start, motion):
+		return
+	var lift := Vector3.UP * STEP_HEIGHT
+	if test_move(start, lift):
+		return
+	var raised := start.translated(lift)
+	var probe := motion + motion.normalized() * 0.30
+	if test_move(raised, probe):
+		return
+	var floor_hit := KinematicCollision3D.new()
+	if not test_move(raised.translated(probe), -lift, floor_hit):
+		return
+	if floor_hit.get_normal().dot(Vector3.UP) < cos(floor_max_angle):
+		return
+	var height := STEP_HEIGHT + floor_hit.get_travel().y
+	if height < 0.018 or height > STEP_HEIGHT:
+		return
+	var step := Vector3.UP * height
+	if test_move(start.translated(step), motion):
+		return
+	global_position += step
+	_step_lag += height
 
 
 func carry_speed_factor() -> float:
@@ -157,7 +199,8 @@ func _update_camera_feel(delta: float) -> void:
 		_bob = lerpf(_bob, roundf(_bob / PI) * PI, delta * 6.0)
 	_shake = maxf(_shake - delta * 2.5, 0.0)
 	var shake := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.03
-	camera.position = Vector3(0, EYE + sin(_bob * 2.0) * 0.035, 0) + shake
+	_step_lag = move_toward(_step_lag, 0.0, delta * 1.8)
+	camera.position = Vector3(0, EYE - _step_lag + sin(_bob * 2.0) * 0.035, 0) + shake
 	camera.position.x += cos(_bob) * 0.02
 	# Tool sway while working.
 	if tool_view:
@@ -170,18 +213,12 @@ func _update_camera_feel(delta: float) -> void:
 			_work_anim = lerpf(_work_anim, 0.0, delta * 8.0)
 		var swing := sin(_work_anim) * amp if not _working.is_empty() else 0.0
 		tool_view.visible = held.is_empty()
-		for i in 2:
-			var hand := _tool_right if i==0 else _tool_left
-			if not hand:
-				continue
-			var side := 1 if i==0 else -1
-			var desired := Vector3(.28*side,-.32+.01*sin(_bob*2+i),-.5)
-			hand.rotation.z = swing*side
-			if i<_working.size() and is_instance_valid(_working[i]) and not _working[i].removed:
-				var local := camera.to_local(_working[i].global_position)
-				var tip := Vector3(0,.02,-.185) if t.chains else Vector3(0,0,-.14)
-				desired = local*(.54/maxf(.1,-local.z)) - hand.basis*(hand.get_child(0).transform*tip)
-			hand.position = hand.position.lerp(desired,1-exp(-delta*24))
+		if _tool_right:
+			_tool_right.rotation.z = swing
+			_tool_right.position.y = -0.32 + sin(_bob * 2.0) * 0.01
+		if _tool_left:
+			_tool_left.rotation.z = -swing * 0.9
+			_tool_left.position.y = -0.32 + sin(_bob * 2.0 + 0.5) * 0.01
 
 
 func add_shake(amount: float) -> void:
@@ -210,6 +247,10 @@ func _resolve(collider: Object) -> Object:
 func _update_target() -> void:
 	var hit := _ray()
 	var target := _resolve(hit.get("collider")) if not hit.is_empty() else null
+	if target == null:
+		target = _assisted_target(hit)
+	if target == null and GameState.owns(&"parts_magnet"):
+		target = _magnet_target()
 	# Looking at an attached part's body counts as looking at its nearest workable bolt.
 	if target is Part and target.attached:
 		var nearest := _nearest_bolt(target, hit.position)
@@ -220,6 +261,47 @@ func _update_target() -> void:
 	if prompt != _prompt:
 		_prompt = prompt
 		target_changed.emit(prompt)
+
+
+## When the crosshair just misses, sweeps a small sphere along the view ray and takes the first
+## loose part or bolt it touches, stopping at whatever the plain ray hit (so not through walls).
+func _assisted_target(hit: Dictionary) -> Object:
+	var from := camera.global_position
+	var dir := -camera.global_basis.z
+	var dist := REACH
+	if not hit.is_empty():
+		dist = minf(from.distance_to(hit.position) + AIM_ASSIST_RADIUS * 0.5, REACH)
+	var sphere := SphereShape3D.new()
+	sphere.radius = AIM_ASSIST_RADIUS
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sphere
+	q.collision_mask = Greybox.LAYER_LOOSE | Greybox.LAYER_BOLTS
+	q.exclude = [get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = dir * dist
+	var space := get_world_3d().direct_space_state
+	var frac := space.cast_motion(q)
+	if frac.is_empty() or frac[1] >= 1.0:
+		return null
+	q.transform.origin = from + dir * dist * frac[1]
+	q.motion = Vector3.ZERO
+	for r in space.intersect_shape(q, 4):
+		var t := _resolve(r.get("collider"))
+		if t is Bolt or (t is Part and not t.attached):
+			return t
+	return null
+
+
+## A loose part further off than REACH, in reach of the parts magnet.
+func _magnet_target() -> Part:
+	var from := camera.global_position
+	var to := from - camera.global_basis.z * MAGNET_REACH
+	var q := PhysicsRayQueryParameters3D.create(from, to, Greybox.LAYER_WORLD | Greybox.LAYER_LOOSE, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return null
+	var c = hit.get("collider")
+	return c if c is Part and not c.attached else null
 
 
 func _nearest_bolt(part: Part, point: Vector3) -> Bolt:
@@ -244,8 +326,12 @@ func _prompt_for(target: Object) -> String:
 			return "Take off the %s first" % " and ".join(blocked).to_lower()
 		if target.needs_grinder():
 			return "Rusted solid. Needs the angle grinder"
+		if target.needs_crowbar():
+			return "Glued down for display. Needs the crowbar"
 		if not held.is_empty():
 			return "Hands full  [Q] drop  [RMB] throw"
+		if target.glued:
+			return "[Hold LMB] Pry off glued bolt  (%s, %d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
 		if target.rusted:
 			return "[Hold LMB] Grind off rusted bolt  (%s, %d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
 		return "[Hold LMB] Unbolt %s  (%d left)" % [target.part.def.display_name.to_lower(), target.part.remaining_bolts().size()]
@@ -275,10 +361,10 @@ func _update_work(delta: float) -> void:
 	var want := input_enabled and Input.is_action_pressed(&"use") and held.is_empty() and GameState.shift_active
 	var working: Array[Bolt] = []
 	if want and _target is Bolt:
-		if _target.needs_grinder():
+		if _target.needs_tool() != &"":
 			if Input.is_action_just_pressed(&"use"):
 				Sfx.play_2d(&"deny", -12.0)
-				Prop.event("rust_hint")
+				Prop.event("rust_hint" if _target.needs_grinder() else "glue_hint")
 		elif _target.is_workable():
 			working = bolts_to_work(_target)
 		elif not _target.part.blocked_by().is_empty() and Input.is_action_just_pressed(&"use"):
@@ -288,7 +374,7 @@ func _update_work(delta: float) -> void:
 	# themselves, wherever you're aiming.
 	if want and working.is_empty() and GameState.get_tool().chains and _chain_part != null \
 			and is_instance_valid(_chain_part) and _chain_part.attached and not _chain_part.remaining_bolts().is_empty():
-		var next := _chain_part.remaining_bolts().filter(func(b): return not b.needs_grinder())
+		var next := _chain_part.remaining_bolts().filter(func(b): return b.needs_tool() == &"")
 		if not next.is_empty() and next[0].is_workable():
 			working = bolts_to_work(next[0])
 	if not want:
@@ -329,7 +415,7 @@ func bolts_to_work(primary: Bolt) -> Array[Bolt]:
 	var extra := GameState.get_tool().bolts_at_once - 1
 	if extra <= 0:
 		return list
-	var others := primary.part.remaining_bolts().filter(func(b): return not b.needs_grinder())
+	var others := primary.part.remaining_bolts().filter(func(b): return b.needs_tool() == &"")
 	others.erase(primary)
 	others.sort_custom(func(a, b): return a.global_position.distance_squared_to(primary.global_position) < b.global_position.distance_squared_to(primary.global_position))
 	for i in mini(extra, others.size()):
@@ -618,13 +704,3 @@ func apply_save_state(d: Dictionary) -> void:
 		global_position = Vector3(d.pos[0], d.pos[1], d.pos[2])
 	rotation.y = d.get("yaw", rotation.y)
 	camera.rotation.x = d.get("pitch", 0.0)
-
-func transmit_load() -> void:
-	if not GameState.shift_active or not GameState.owns(&"relay") or held.is_empty():
-		return
-	var hub := get_parent() as Workshop
-	if not hub:
-		return
-	while not held.is_empty():
-		hub.chute.transmit(held.pop_back())
-	hands_changed.emit()

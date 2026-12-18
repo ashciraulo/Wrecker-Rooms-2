@@ -1,4 +1,5 @@
 {
+	"_comment": "Quota sets for the Wash Bay (area 3), played after the Back Lot's. Stat keys as in back_lot.json, plus wash_earned (cash from the Wash Bay Chute), wash_crushed, wash.<category>, rust_cut (rusted bolts cut), arm_bolts (bolts taken out by wrecker arms), notes_read.",
 	"sets": [
 		{
 			"title": "TARGETS (REVISED)",
@@ -21,7 +22,7 @@
 				},
 				{
 					"stat": "wash_earned",
-					"target": 12000,
+					"target": 10000,
 					"label": "Earn ${target} in the Wash Bay"
 				}
 			]
@@ -31,26 +32,21 @@
 			"done_event": "wash_quota_2_done",
 			"tasks": [
 				{
-					"stat": "owned.wash_gofer",
-					"target": 1,
-					"label": "Hire a Wash Bay Gofer"
+					"stat": "owned.gofer",
+					"target": 5,
+					"label": "Own 5 Gofers in total"
 				},
 				{
 					"stat": "wash_crushed",
 					"target": 6,
-					"label": "Crush {target} Wash Bay shells"
+					"label": "Crush 6 Wash Bay shells"
 				},
 				{
 					"stat": "wash_earned",
-					"target": 35000,
-					"stretch": 37800,
+					"target": 32000,
+					"stretch": 38000,
 					"stretch_event": "wash_stretch_1",
 					"label": "Earn ${target} in the Wash Bay"
-				},
-				{
-					"stat": "owned.relay",
-					"target": 1,
-					"label": "Install freight warp"
 				}
 			]
 		},
@@ -64,18 +60,18 @@
 					"label": "Buy the rattle gun"
 				},
 				{
-					"stat": "owned.wash_arm",
+					"stat": "sockets",
 					"target": 1,
-					"label": "Install a wrecker arm"
+					"label": "Fit 1 Gofers in Fleet"
 				},
 				{
 					"stat": "wash.engines",
-					"target": 8,
-					"label": "Deliver 8 Wash Bay engines"
+					"target": 6,
+					"label": "Deliver 6 Wash Bay engines"
 				},
 				{
 					"stat": "wash_earned",
-					"target": 75000,
+					"target": 85000,
 					"label": "Earn ${target} in the Wash Bay"
 				}
 			]
@@ -85,19 +81,19 @@
 			"done_event": "wash_quota_4_done",
 			"tasks": [
 				{
-					"stat": "owned.wash_arm",
-					"target": 3,
-					"label": "Run four wrecker arms"
+					"stat": "sockets",
+					"target": 2,
+					"label": "Fit 2 Gofers in Fleet"
 				},
 				{
 					"stat": "wash.cats",
 					"target": 14,
-					"label": "Deliver {target} catalytic converters"
+					"label": "Deliver 14 catalytic converters"
 				},
 				{
 					"stat": "wash_earned",
-					"target": 115000,
-					"stretch": 124200,
+					"target": 130000,
+					"stretch": 150000,
 					"stretch_event": "wash_stretch_2",
 					"label": "Earn ${target} in the Wash Bay"
 				}
@@ -109,17 +105,17 @@
 			"tasks": [
 				{
 					"stat": "wash_crushed",
-					"target": 22,
-					"label": "Crush {target} Wash Bay shells"
+					"target": 34,
+					"label": "Crush 34 Wash Bay shells"
 				},
 				{
-					"stat": "arm_bolts",
-					"target": 300,
-					"label": "Arms remove {target} bolts"
+					"stat": "wash.engines",
+					"target": 20,
+					"label": "Return 20 Wash Bay engines"
 				},
 				{
 					"stat": "wash_earned",
-					"target": 148000,
+					"target": 200000,
 					"label": "Earn ${target} in the Wash Bay"
 				}
 			]

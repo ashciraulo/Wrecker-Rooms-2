@@ -110,16 +110,3 @@ func get_prompt(player) -> String:
 
 func interact(player) -> void:
 	player.deposit_all(self)
-
-# Both handheld and bot transfers resolve at this same scale. Never create a second sale.
-func transmit(part: Part) -> void:
-	if not is_instance_valid(part) or part.consumed or not part.held:
-		return
-	var src := part.global_position
-	Sfx.play_3d(&"car_rise",src,-11,2.4)
-	Greybox.float_text(part.get_tree().current_scene if part.get_tree().current_scene else get_parent(), "SENT   +$%d" % part.def.value, src + Vector3.UP*.25,Color("9fffea"))
-	part.reparent(get_parent(),true)
-	part.held = false
-	part.global_position = mouth.global_position + Vector3.UP*.4
-	GameState.bump_stat(&"transfers")
-	consume(part)

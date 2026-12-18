@@ -85,7 +85,10 @@ func _beam_glimpse() -> bool:
 		return false
 	var p := _player()
 	var options: Array = []
-	for s in director.spots_of(&"under_glimpse"):
+	var near = ScareSpot.near_view(p, &"undercroft", 6.5, 14.0, 0.68, 0.94, _rng, func(q: Vector3) -> bool: return undercroft.is_dark_point(q))
+	if near != null:
+		options.append(near)
+	for s in ([] if near != null else director.spots_of(&"under_glimpse")):
 		var d := _view_dot(s + Vector3.UP)
 		var dist: float = s.distance_to(p.global_position)
 		if d > 0.5 and d < 0.93 and dist > 8.0 and dist < 22.0 and undercroft.is_dark_point(s):
@@ -99,6 +102,7 @@ func _beam_glimpse() -> bool:
 	watch.wait_time = 0.1
 	watch.autostart = true
 	fig.add_child(watch)
+	ScareSpot.draw_attention(fig, p.global_position, fig.global_position)
 	var seen := [0.0, 0.0]
 	watch.timeout.connect(func():
 		if not is_instance_valid(p):
@@ -107,7 +111,7 @@ func _beam_glimpse() -> bool:
 		seen[1] += 0.1
 		if _view_dot(fig.global_position + Vector3.UP * 1.3) > 0.97:
 			seen[0] += 0.1
-		if seen[0] >= 0.3 or p.global_position.distance_to(start) > 2.5 or seen[1] > 8.0:
+		if seen[0] >= 1.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
 			Sfx.play_3d(&"step", fig.global_position, -6.0, 0.6, 0.05)
 			fig.queue_free())
 	return true

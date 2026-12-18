@@ -2,7 +2,7 @@ class_name Assembly
 extends WreckArea
 ## Area 5: the Assembly. A production line in a space with no walls or ceiling, conveyors
 ## running into fog in every direction. Cars come down the line endlessly; the player strips
-## them at four stations and keeps the line moving. The reveal and the endings happen here.
+## them at two stations and keeps the line moving. The reveal and the endings happen here.
 ##
 ## Area space: the line runs along +X through the middle (AssemblyLine draws the machine);
 ## the foreman's island (Chute, board, clock, catalogue) sits on the +Z side, facing it.
@@ -28,13 +28,13 @@ const AUDITOR_CLOCK_SPOT := Vector3(-30, 0, 20)
 const GLIMPSE_SPOTS := [Vector3(-30, 0, 22), Vector3(36, 0, -16), Vector3(-42, 0, -18), Vector3(8, 0, -36), Vector3(44, 0, 14)]
 ## Where the Overtime walks in from, out of the fog.
 const OVERTIME_ENTRIES := [Vector3(-40, 0, 6), Vector3(40, 0, 6), Vector3(0, 0, -30), Vector3(0, 0, 34)]
-## The door back to the rest of the works stands on its own at the end of the island.
-const DOOR_POS := Vector3(-9.5, 0, ISLAND_Z)
+## The doorway to the hallway back to the Workshop stands on its own past the east end of
+## the island, a little building in the fog.
+const DOOR_POS := Vector3(9.5, 0, ISLAND_Z)
 const SKY := Color(0.05, 0.05, 0.055)
 
 var line: AssemblyLine
 var finale: Finale
-var door: AreaDoor
 ## Kinds of special car to send down next, before any ordinary ones.
 var specials: Array[StringName] = []
 var _pending_spawn := false
@@ -50,10 +50,10 @@ func _init() -> void:
 	car_mix = {&"line_saloon": 0.6, &"line_ute": 0.4}
 	car_colors = AssemblyLine.CAR_COLORS
 	auto_respawn = false
-	gofer_upgrade = &"line_gofer"
-	arm_upgrade = &"line_arm"
-	arrive_pos = DOOR_POS + Vector3(1.3, 0.05, 0)
-	arrive_yaw = -PI / 2
+	arrive_pos = DOOR_POS + Vector3(-1.3, 0.05, 0)
+	arrive_yaw = PI / 2
+	arrive_event = "enter_assembly"
+	entrance = Transform3D(Basis(Vector3.UP, -PI / 2), DOOR_POS)
 	grade = {"shadow_tone": Vector3(0.92, 0.95, 1.0), "highlight_tone": Vector3(1.0, 0.97, 0.92)}
 	for s in AssemblyLine.STATIONS:
 		bays.append({"pos": s, "yaw": 0.0})
@@ -94,25 +94,6 @@ func _build() -> void:
 		Vector3(AssemblyLine.CRUSHER_X + 2.61, 1.3, -2.4), PI / 2)
 	finale = Finale.new(self)
 	add_child(finale)
-
-
-func _ready() -> void:
-	super()
-	_build_door()
-
-
-func _build_door() -> void:
-	door = AreaDoor.new()
-	door.name = "DoorOut"
-	door.workshop = workshop
-	door.label_text = "WORKSHOP"
-	door.prompt_text = "[E] Workshop and Chute"
-	door.leaf_color = Color(0.4, 0.42, 0.4)
-	add_child(door)
-	door.position = DOOR_POS
-	door.rotation.y = PI / 2
-	door.target_pos = Workshop.threshold(area_id)
-	door.target_yaw = PI / 2
 
 
 func _build_floor() -> void:
@@ -409,10 +390,6 @@ func arm_mount(i: int) -> Transform3D:
 
 
 # --- Gofers ---------------------------------------------------------------------------------
-
-func gofer_home(i: int) -> Vector3:
-	return Vector3(4.5 + i * 0.9, 0, ISLAND_Z - 2.4)
-
 
 ## Gofers cross the belt only in the gaps between stations, never through a car.
 func gofer_route(from: Vector3, dest: Vector3) -> Array[Vector3]:

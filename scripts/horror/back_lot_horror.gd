@@ -65,6 +65,7 @@ func _ready() -> void:
 		director.register_event(&"far_horn", _far_horn, 0.8, 2)
 		director.register_event(&"floodlight_flicker", _floodlight_flicker, 0.8, 1)
 		director.register_event(&"lane_footsteps", _lane_footsteps, 1.0, 1)
+		AreaHorror.add_lurker_scares(self, wh, &"back_lot", director, _in_yard)
 
 
 func _process(_delta: float) -> void:
@@ -125,11 +126,16 @@ func _yard_glimpse() -> bool:
 		return false
 	var p: Node3D = workshop.player
 	var options: Array = []
-	for s in director.spots_of(&"yard_glimpse"):
-		var d := _view_dot(s + Vector3.UP)
-		var dist: float = s.distance_to(p.global_position)
-		if d > 0.35 and d < 0.9 and dist > 14.0 and dist < 40.0:
-			options.append(s)
+	# Near the player first, at the edge of their view; the far stacks only if nowhere's free.
+	var near = ScareSpot.near_view(p, &"back_lot", 6.5, 14.0, 0.68, 0.94, _rng)
+	if near != null:
+		options.append(near)
+	else:
+		for s in director.spots_of(&"yard_glimpse"):
+			var d := _view_dot(s + Vector3.UP)
+			var dist: float = s.distance_to(p.global_position)
+			if d > 0.35 and d < 0.9 and dist > 14.0 and dist < 30.0:
+				options.append(s)
 	if options.is_empty():
 		return false
 	var at: Vector3 = options.pick_random()
@@ -151,6 +157,7 @@ func _yard_glimpse() -> bool:
 	watch.wait_time = 0.1
 	watch.autostart = true
 	fig.add_child(watch)
+	ScareSpot.draw_attention(fig, p.global_position, fig.global_position)
 	var seen := [0.0, 0.0]
 	watch.timeout.connect(func():
 		if not is_instance_valid(p):
@@ -159,7 +166,7 @@ func _yard_glimpse() -> bool:
 		seen[1] += 0.1
 		if _view_dot(fig.global_position + Vector3.UP * 1.4) > 0.97:
 			seen[0] += 0.1
-		if seen[0] >= 0.4 or p.global_position.distance_to(start) > 3.0 or seen[1] > 9.0:
+		if seen[0] >= 1.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
 			fig.queue_free())
 	return true
 

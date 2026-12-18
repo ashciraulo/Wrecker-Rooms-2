@@ -5,14 +5,22 @@ signal line_started(text: String, duration: float)
 signal queue_finished
 
 ## Prop's lines, one file per area. Later files add events (and win on clashes).
-const DIALOGUE_PATHS := ["res://data/dialogue/annex.json", "res://data/dialogue/prop_workshop.json", "res://data/dialogue/prop_back_lot.json",
+const DIALOGUE_PATHS := ["res://data/dialogue/prop_workshop.json", "res://data/dialogue/prop_back_lot.json",
+	"res://data/dialogue/prop_showroom.json",
 	"res://data/dialogue/prop_wash_bay.json",
+	"res://data/dialogue/prop_quarters.json",
 	"res://data/dialogue/prop_undercroft.json",
-	"res://data/dialogue/prop_assembly.json"]
+	"res://data/dialogue/prop_pipeworks.json",
+	"res://data/dialogue/prop_assembly.json",
+	"res://data/dialogue/prop_backrooms.json"]
 
 var lines: Dictionary = {}
 var muted := false
+## While held (the catalogue is open over the subtitles), lines wait in the queue.
+var held := false
+var shopping := false
 var _queue: Array[String] = []
+var _current := ""
 var _timer := 0.0
 var _speaking := false
 
@@ -30,6 +38,13 @@ func event(name: String, once: bool = true) -> bool:
 	var key := "said." + name
 	if once and GameState.flags.get(key, false):
 		return false
+	# Purchase chatter has one live slot. Never discard queued story dialogue.
+	if shopping and name.begins_with("bought_"):
+		if _speaking or not _queue.is_empty() or lines[name].is_empty():
+			return false
+		GameState.flags[key] = true
+		say(lines[name][0])
+		return true
 	GameState.flags[key] = true
 	for l in lines[name]:
 		say(l)
@@ -46,13 +61,31 @@ func say(text: String) -> void:
 	if muted:
 		return
 	_queue.append(text)
-	if not _speaking:
+	if not _speaking and not held:
 		Sfx.play_2d(&"pa_chime", -8.0)
 		_next()
 
 
+## True while Prop is talking, or has lines waiting for the catalogue to close.
 func is_speaking() -> bool:
-	return _speaking
+	return _speaking or (held and not _queue.is_empty())
+
+
+## Holds Prop's lines (on) or lets them play again (off). A line cut off by the hold is said
+## again from the start afterwards, since the player never got to read it.
+func hold(on: bool) -> void:
+	if on == held:
+		return
+	held = on
+	if on:
+		if _speaking:
+			_queue.push_front(_current)
+			_speaking = false
+			_timer = 0.0
+			queue_finished.emit()
+	elif not _queue.is_empty() and not _speaking and not muted:
+		Sfx.play_2d(&"pa_chime", -8.0)
+		_next()
 
 
 func line_duration(text: String) -> float:
@@ -65,6 +98,8 @@ func skip() -> void:
 
 func clear() -> void:
 	_queue.clear()
+	_current = ""
+	held = false
 	_speaking = false
 	_timer = 0.0
 
@@ -76,6 +111,7 @@ func _next() -> void:
 		return
 	_speaking = true
 	var text: String = _queue.pop_front()
+	_current = text
 	_timer = line_duration(text)
 	line_started.emit(text, _timer)
 

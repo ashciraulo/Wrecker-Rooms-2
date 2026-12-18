@@ -15,9 +15,9 @@ signal shift_failed(day: int, reason: String)
 signal powerup_used(id: StringName)
 signal powerup_ended(id: StringName)
 
-const BASE_BOLT_TIME := 1.55
+const BASE_BOLT_TIME := 2.0
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 ## Base shift length in seconds; each "Longer shifts" level adds SHIFT_PER_LEVEL.
 const BASE_SHIFT := 240.0
 const SHIFT_PER_LEVEL := 60.0
@@ -30,19 +30,12 @@ const TOOL_PATHS := [
 	"res://data/tools/rattle_gun.tres",
 	"res://data/tools/dual_rattle_guns.tres",
 ]
-var tour := "--tour" in OS.get_cmdline_user_args()
 const UPGRADE_PATHS := [
-	"res://data/upgrades/forks.tres",
-	"res://data/upgrades/relay.tres",
-	"res://data/upgrades/records_key.tres",
-	"res://data/upgrades/departures_key.tres",
-	"res://data/upgrades/annex_gofer.tres",
 	"res://data/upgrades/engine_hoist.tres",
 	"res://data/upgrades/sack_trolley.tres",
 	"res://data/upgrades/gofer.tres",
 	"res://data/upgrades/gofer_speed.tres",
 	"res://data/upgrades/back_lot_key.tres",
-	"res://data/upgrades/yard_gofer.tres",
 	"res://data/upgrades/flatbed_cart.tres",
 	"res://data/upgrades/yard_crane.tres",
 	"res://data/upgrades/longer_shifts.tres",
@@ -52,21 +45,30 @@ const UPGRADE_PATHS := [
 	"res://data/upgrades/overdrive.tres",
 	"res://data/upgrades/overdrive_duration.tres",
 	"res://data/upgrades/overdrive_strength.tres",
-	# Area 3, the Wash Bay
+	# Area 3, the Showroom
+	"res://data/upgrades/showroom_key.tres",
+	"res://data/upgrades/crowbar.tres",
+	"res://data/upgrades/showroom_plinths.tres",
+	# Area 4, the Wash Bay
 	"res://data/upgrades/wash_bay_key.tres",
 	"res://data/upgrades/angle_grinder.tres",
-	"res://data/upgrades/wash_gofer.tres",
 	"res://data/upgrades/wash_feeder.tres",
-	"res://data/upgrades/wash_arm.tres",
 	"res://data/upgrades/grinder_discs.tres",
 	"res://data/upgrades/arm_speed.tres",
+	# Area 5, the Staff Quarters
+	"res://data/upgrades/quarters_key.tres",
+	"res://data/upgrades/parts_magnet.tres",
+	"res://data/upgrades/night_porters.tres",
+	# Area 6, the Undercroft
 	"res://data/upgrades/undercroft_key.tres",
 	"res://data/upgrades/torch_battery.tres",
-	"res://data/upgrades/under_gofer.tres",
 	"res://data/upgrades/lift_line.tres",
+	# Area 7, the Pipeworks
+	"res://data/upgrades/pipeworks_key.tres",
+	"res://data/upgrades/air_lines.tres",
+	"res://data/upgrades/service_rails.tres",
+	# Area 8, the Assembly
 	"res://data/upgrades/assembly_key.tres",
-	"res://data/upgrades/line_arm.tres",
-	"res://data/upgrades/line_gofer.tres",
 ]
 const POWERUP_PATHS := [
 	"res://data/powerups/coffee.tres",
@@ -75,10 +77,11 @@ const POWERUP_PATHS := [
 ## Quota files in play order; their sets are joined into one list. Each set is tagged with
 ## the area its file belongs to.
 const QUOTA_PATHS := {"workshop": "res://data/quotas/workshop.json", "back_lot": "res://data/quotas/back_lot.json",
+	"showroom": "res://data/quotas/showroom.json",
 	"wash_bay": "res://data/quotas/wash_bay.json",
+	"quarters": "res://data/quotas/quarters.json",
 	"undercroft": "res://data/quotas/undercroft.json",
-	"records": "res://data/quotas/records.json",
-	"departures": "res://data/quotas/departures.json",
+	"pipeworks": "res://data/quotas/pipeworks.json",
 	"assembly": "res://data/quotas/assembly.json"}
 
 var tools: Array[ToolDef] = []
@@ -223,7 +226,82 @@ func _process(delta: float) -> void:
 	tick_shift(delta)
 
 
+# A paid socket belongs to a numbered chassis. Refit it between shifts.
+const FLEET_KEYS := [&"back_lot_key", &"showroom_key", &"wash_bay_key", &"quarters_key", &"undercroft_key", &"pipeworks_key", &"assembly_key"]
+const FLEET_PRICES := [400, 1000, 3000, 7000, 24000, 80000, 240000, 750000]
+const ROLES := ["Courier", "Heavy", "Warp", "Wreck"]
+var fleet: Array[String] = []
+
+
+func fleet_limit() -> int:
+	var limit := 3
+	for key in FLEET_KEYS:
+		if owns(key):
+			limit += 3
+	return maxi(limit, level(&"gofer"))
+
+
+func sync_fleet() -> void:
+	while fleet.size() < level(&"gofer"):
+		fleet.append("Courier")
+
+
+func can_fit(role: String) -> bool:
+	if role == "Courier":
+		return true
+	if role not in ROLES:
+		return false
+	return owns(FLEET_KEYS[ROLES.find(role) - 1])
+
+
+func refit_price(i: int) -> int:
+	return 0 if flags.get("socket.%d" % i, false) else 1200
+
+
+func fit(i: int, role: String) -> bool:
+	if shift_active or i < 0 or i >= fleet.size() or not can_fit(role) or fleet[i] == role:
+		return false
+	var price := refit_price(i)
+	if cash < price:
+		return false
+	cash -= price
+	fleet[i] = role
+	flags["socket.%d" % i] = true
+	cash_changed.emit(cash, -price)
+	if price > 0:
+		bump_stat(&"sockets")
+	item_bought.emit(&"fleet_refit")
+	return true
+
+
+func _load_fleet(d: Dictionary) -> void:
+	if d.has("fleet"):
+		sync_fleet()
+		for i in mini(fleet.size(), d.fleet.size()):
+			if d.fleet[i] in ROLES:
+				fleet[i] = d.fleet[i]
+		return
+	# Keep all old hires, convert each stationary arm to a mobile wrecker
+	# and honour global warp on all previously owned couriers.
+	var hires := level(&"gofer")
+	for key in [&"yard_gofer", &"wash_gofer", &"under_gofer", &"line_gofer"]:
+		hires += level(key)
+		owned.erase(key)
+	var arms := level(&"wash_arm") + level(&"line_arm")
+	owned[&"gofer"] = hires + arms
+	stats[&"owned.gofer"] = hires + arms
+	sync_fleet()
+	for i in fleet.size():
+		if i >= hires or owns(&"gofer_warp"):
+			fleet[i] = "Wreck" if i >= hires else "Warp"
+			flags["socket.%d" % i] = true
+			stats[&"sockets"] = get_stat(&"sockets") + 1
+	for key in [&"wash_arm", &"line_arm", &"gofer_warp"]:
+		owned.erase(key)
+
+
 func reset() -> void:
+	fleet.clear()
 	cash = 0
 	owned = {&"spanner": 1}
 	equipped = &"spanner"
@@ -263,12 +341,29 @@ func get_item(id: StringName) -> Resource:
 func shop_items() -> Array[Resource]:
 	var items: Array[Resource] = []
 	for t in tools:
-		if t.price > 0 and quota_index >= t.min_quota and (t.requires == &"" or owns(t.requires)) and area_reached(t.min_area):
+		if t.price > 0 and quota_unlocks(t.min_quota, t.min_area) and (t.requires == &"" or owns(t.requires)):
 			items.append(t)
 	for u in upgrades:
-		if quota_index >= u.min_quota and (u.requires == &"" or owns(u.requires)) and area_reached(u.min_area):
+		if quota_unlocks(u.min_quota, u.min_area) and (u.requires == &"" or owns(u.requires)):
 			items.append(u)
 	return items
+
+
+## Whether quota progress unlocks an item: with no area, `min_quota` is a set index; with an
+## area, it counts sets from that area's first one (0 = as soon as the area is reached).
+func quota_unlocks(min_quota: int, min_area: String) -> bool:
+	if min_area == "":
+		return quota_index >= min_quota
+	var first := area_first_set(min_area)
+	return first >= 0 and quota_index >= first + min_quota
+
+
+## Index of an area's first quota set, or -1.
+func area_first_set(area: String) -> int:
+	for i in quota_sets.size():
+		if quota_sets[i].get("area", "") == area:
+			return i
+	return -1
 
 
 ## True once the quota board has reached the area's first set ("" is always reached).
@@ -290,6 +385,8 @@ func owns(id: StringName) -> bool:
 
 
 func max_level(id: StringName) -> int:
+	if id == &"gofer":
+		return fleet_limit()
 	var item := get_item(id)
 	return item.max_level if item is UpgradeDef else 1
 
@@ -300,6 +397,10 @@ func is_maxed(id: StringName) -> bool:
 
 ## Price of the next level of an item.
 func price_of(id: StringName) -> int:
+	if id == &"gofer":
+		var count := level(id)
+		var band := mini(floori(count / 3.0), FLEET_PRICES.size() - 1)
+		return roundi(FLEET_PRICES[band] * pow(1.45, count % 3) / 10.0) * 10
 	var item := get_item(id)
 	if item is UpgradeDef:
 		return item.price_at(level(id))
@@ -318,6 +419,8 @@ func buy(id: StringName) -> bool:
 	var cost := price_of(id)
 	cash -= cost
 	owned[id] = level(id) + 1
+	if id == &"gofer":
+		sync_fleet()
 	cash_changed.emit(cash, -cost)
 	bump_stat(StringName("owned." + id), 1)
 	if item is ToolDef:
@@ -366,7 +469,15 @@ func cycle_tool(step: int) -> void:
 
 ## Seconds to remove one bolt with the given tool (Coffee speeds it up).
 func bolt_time(tool: ToolDef = get_tool()) -> float:
-	return BASE_BOLT_TIME / tool.speed / powerup_multiplier(&"coffee")
+	return BASE_BOLT_TIME / tool.speed / powerup_multiplier(&"coffee") / air_multiplier()
+
+
+## Air lines (bought in the Pipeworks) speed up every tool: +AIR_STEP per level.
+const AIR_STEP := 0.25
+
+
+func air_multiplier() -> float:
+	return 1.0 + AIR_STEP * level(&"air_lines")
 
 
 # --- Stats and quotas -------------------------------------------------------
@@ -539,7 +650,8 @@ func reload_after_failure(path: String = SAVE_PATH) -> void:
 	var lost_day := day
 	var d := {}
 	if FileAccess.file_exists(path):
-		var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var original := FileAccess.get_file_as_string(path)
+		var parsed = JSON.parse_string(original)
 		if typeof(parsed) == TYPE_DICTIONARY:
 			d = parsed
 	d["day"] = maxi(int(d.get("day", 1)), lost_day) + 1
@@ -574,6 +686,12 @@ func powerup_multiplier(id: StringName) -> float:
 	return powerup_strength(id) if powerup_time.has(id) else 1.0
 
 
+## True while any powerup is running. Area rules and detours hold off until it's over, so a
+## powerup isn't spent dodging the crane or lost in a hallway.
+func any_powerup_active() -> bool:
+	return not powerup_time.is_empty()
+
+
 func can_use_powerup(id: StringName) -> bool:
 	return shift_active and owns(id) and not powerups_used.has(id) and get_powerup(id) != null
 
@@ -593,6 +711,7 @@ func use_powerup(id: StringName) -> bool:
 func to_dict() -> Dictionary:
 	var d := {
 		"version": SAVE_VERSION,
+		"fleet": fleet.duplicate(),
 		"cash": cash,
 		"owned": _string_keys(owned),
 		"equipped": String(equipped),
@@ -622,6 +741,7 @@ func from_dict(d: Dictionary) -> void:
 	for k in d.get("stats", {}):
 		stats[StringName(k)] = int(d.stats[k])
 	flags = d.get("flags", {}).duplicate()
+	_load_fleet(d)
 	quota_index = int(d.get("quota_index", 0))
 	play_time = float(d.get("play_time", 0.0))
 	day = int(d.get("day", 1))
@@ -638,8 +758,6 @@ func _string_keys(d: Dictionary) -> Dictionary:
 
 
 func save_game(path: String = SAVE_PATH) -> bool:
-	if tour:
-		return true
 	if shift_active and path == SAVE_PATH:
 		push_warning("Not saving mid-shift: the save always holds the end of the last shift.")
 		return false
@@ -652,27 +770,29 @@ func save_game(path: String = SAVE_PATH) -> bool:
 
 
 func has_save(path: String = SAVE_PATH) -> bool:
-	if tour:
-		return false
 	return FileAccess.file_exists(path)
 
 
 ## Loads the save into this node and returns it (including any "world" section), or {} if none.
 func load_game(path: String = SAVE_PATH) -> Dictionary:
-	if tour:
-		return {}
 	if not FileAccess.file_exists(path):
 		return {}
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var original := FileAccess.get_file_as_string(path)
+	var parsed = JSON.parse_string(original)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_warning("Save file is unreadable; starting fresh.")
 		return {}
+	if path == SAVE_PATH and not parsed.has("fleet") and not FileAccess.file_exists("user://save.pre-fleet.json"):
+		var backup := FileAccess.open("user://save.pre-fleet.json", FileAccess.WRITE)
+		if backup:
+			backup.store_string(original)
+			backup.close()
+		else:
+			push_warning("Could not back up pre-fleet save.")
 	from_dict(parsed)
 	return parsed
 
 
 func delete_save(path: String = SAVE_PATH) -> void:
-	if tour:
-		return
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

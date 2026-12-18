@@ -6,10 +6,12 @@
 script = ExtResource("1_up")
 id = &"gofer"
 display_name = "Gofer"
-price = 360
-description = "A little wheeled helper that carries loose parts to the Chute. Engines are too heavy for it. Buy up to three."
-max_level = 3
+price = 400
+description = "A little wheeled helper that carries loose parts to the Workshop Chute, from anywhere you've unlocked. Each key opens three more slots. Fit individual units under Fleet."
+max_level = 24
 price_growth = 1.5
 requires = &""
 min_quota = 3
 automation = true
+shop_tab = &"items"
+shop_group = "Helpers"

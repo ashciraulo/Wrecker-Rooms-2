@@ -9,6 +9,6 @@ display_name = "Ratchet"
 tier = 3
 speed = 2.5
 bolts_at_once = 1
-price = 320
+price = 450
 description = "Click-click-click. Two and a half times faster per bolt."
 color = Color(0.75, 0.25, 0.2, 1)

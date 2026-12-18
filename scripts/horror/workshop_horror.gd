@@ -9,6 +9,19 @@ extends Node3D
 ##   day 2+  a car horn from a stripped car, footsteps behind you, a part moved while you
 ##           weren't looking, the Gofers stop and watch you, a PA line meant for someone else
 ##   day 3+  the wall clock moves off 7:58, someone standing outside a high window
+##
+## The Overtime is seen on the floor too, from day 2, but never touches anyone during a
+## shift (OvertimeLurker): peeking round a car or shelf, standing at the far end of the room,
+## walking between cover. Looked at, it ducks back or is just gone. From day 3 it sometimes
+## runs at the player instead, and vanishes right in front of them.
+##
+## From day 2 every shift has at least one sighting: one is booked somewhere in the middle
+## of the shift and played when it's due (if the random pick hasn't already shown one).
+##
+## Timing: ambient scares come every 40-85 s of calm shift time, the same one never twice
+## in a row, each sighting has its own cooldown, and after the radio has been switched
+## back on there's a breather (no ambient scare for a while, no radio skips for 90 s, and
+## the radio can't cut out again for RadioRule.REARM_GAP seconds).
 
 const ENTRIES := [Vector3(-6, 0, -7.2), Vector3(0, 0, -7.2), Vector3(6, 0, -7.2)]
 const WINDOWS := [Vector3(-9.9, 3.45, -5), Vector3(-9.9, 3.45, -1), Vector3(-9.9, 3.45, 3),
@@ -16,12 +29,25 @@ const WINDOWS := [Vector3(-9.9, 3.45, -5), Vector3(-9.9, 3.45, -1), Vector3(-9.9
 const FOOTSTEP_SPOTS := [Vector3(-8.5, 0, -6.5), Vector3(8.5, 0, -6.5), Vector3(-8.5, 0, 5.5),
 	Vector3(0, 0, -7), Vector3(-3, 0, -6.8), Vector3(3, 0, -6.8)]
 
+## Seconds of calm shift time between ambient scares.
+const SCARE_GAP := Vector2(40.0, 85.0)
+## No radio skips this soon after the radio rule was dealt with.
+const RADIO_SKIP_CALM := 90.0
+const SIGHTINGS := [&"overtime_peek", &"overtime_stand", &"overtime_cross", &"overtime_charge"]
+## Where in the shift the booked sighting falls (fraction of shift length).
+const SIGHTING_WINDOW := Vector2(0.2, 0.65)
+
 var workshop: Node3D
 var director: HorrorDirector
 var blackout: Blackout
 var overtime: OvertimeThreat
 var radio_rule: RadioRule
 var radio: WorkshopRadio
+var lurker: OvertimeLurker
+## Shift seconds until the booked sighting; INF when there isn't one (day 1, or done).
+var sighting_due := INF
+var sightings_this_shift := 0
+var _shift_clock := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -36,6 +62,7 @@ func _ready() -> void:
 		workshop = get_parent()
 	director = HorrorDirector.new()
 	director.name = "Director"
+	director.scare_gap = SCARE_GAP
 	add_child(director)
 
 	blackout = Blackout.new()
@@ -72,9 +99,45 @@ func _ready() -> void:
 	_register_events()
 
 	GameState.shift_started.connect(_on_shift_started)
+	director.scare_played.connect(func(id):
+		if id in SIGHTINGS:
+			sightings_this_shift += 1)
+
+
+func _process(delta: float) -> void:
+	if not GameState.shift_active or director == null or director.is_quiet():
+		return
+	_shift_clock += delta
+	if _shift_clock < sighting_due:
+		return
+	if sightings_this_shift > 0:
+		sighting_due = INF
+		return
+	if Prop.is_speaking() or not _player_in_workshop():
+		return
+	play_sighting()
+
+
+## Shows the Overtime now, in whichever way fits where the player is. Retries a few
+## seconds later if nothing fits.
+func play_sighting() -> bool:
+	var ids: Array = SIGHTINGS.filter(func(id): return GameState.day >= director.events[id].min_day)
+	ids.shuffle()
+	for id in ids:
+		if director.play(id):
+			sighting_due = INF
+			director.tension = 0.0
+			return true
+	sighting_due = _shift_clock + 3.0
+	return false
 
 
 func _on_shift_started(day: int) -> void:
+	sightings_this_shift = 0
+	_shift_clock = 0.0
+	sighting_due = INF
+	if day >= 2:
+		sighting_due = GameState.shift_length() * _rng.randf_range(SIGHTING_WINDOW.x, SIGHTING_WINDOW.y)
 	if day == 2:
 		later(3.0, func(): Prop.event("radio_rule_intro"))
 
@@ -125,7 +188,7 @@ func _rule_sign() -> void:
 # --- Ambient scares ---------------------------------------------------------------------
 
 func _register_events() -> void:
-	director.register_event(&"radio_skip", _radio_skip, 1.0, 1)
+	director.register_event(&"radio_skip", _radio_skip, 0.6, 1, 90.0)
 	director.register_event(&"lights_stutter", _lights_stutter, 1.0, 1)
 	director.register_event(&"door_bang", _door_bang, 0.8, 1)
 	director.register_event(&"car_horn", _car_horn, 1.0, 2)
@@ -135,11 +198,20 @@ func _register_events() -> void:
 	director.register_event(&"prop_wrong_channel", _prop_wrong_channel, 0.6, 2, 600.0)
 	director.register_event(&"wall_clock", _wall_clock, 0.6, 3, 400.0)
 	director.register_event(&"window_glimpse", _window_glimpse, 0.7, 3, 300.0)
+	director.register_event(&"overtime_peek", func(): return _lurk(OvertimeLurker.Mode.PEEK), 1.6, 2, 90.0)
+	director.register_event(&"overtime_stand", func(): return _lurk(OvertimeLurker.Mode.STAND), 1.0, 2, 150.0)
+	director.register_event(&"overtime_cross", func(): return _lurk(OvertimeLurker.Mode.CROSS), 1.0, 2, 150.0)
+	director.register_event(&"overtime_charge", func(): return _lurk(OvertimeLurker.Mode.CHARGE), 0.6, 3, 300.0)
 	# These all happen in the Workshop: skip them while the player is out in the Back Lot
 	# (BackLotHorror registers the yard's own).
 	for id in director.events:
 		var fn: Callable = director.events[id].fn
-		director.events[id].fn = func() -> bool: return _player_in_workshop() and fn.call()
+		# And nothing else while the Overtime is out: the room's cues should all point at it.
+		director.events[id].fn = func() -> bool: return _player_in_workshop() and not _lurker_out() and fn.call()
+
+
+func _lurker_out() -> bool:
+	return lurker != null and is_instance_valid(lurker) and lurker.state != &"gone"
 
 
 func _player_in_workshop() -> bool:
@@ -161,6 +233,8 @@ func _view_dot(pos: Vector3) -> float:
 
 func _radio_skip() -> bool:
 	if radio == null or not radio.is_on:
+		return false
+	if radio_rule and radio_rule.since_resolved() < RADIO_SKIP_CALM:
 		return false
 	radio.skip()
 	later(0.7, radio.skip)
@@ -310,6 +384,46 @@ func _window_glimpse() -> bool:
 			if seen[0] >= 0.3:
 				sil.queue_free())
 	return true
+
+
+## The Overtime, somewhere on the floor (see OvertimeLurker). One at a time.
+func _lurk(mode: OvertimeLurker.Mode) -> bool:
+	return lurk_in(mode, &"")
+
+
+## The same sighting in another area (zone = its id): it picks its spot from the floor round
+## the player, LURK_REACH metres each way, so it's always somewhere the player is working
+## (Ash, 2026-12-17: in the big areas the scares were happening where nobody looks).
+const LURK_REACH := 16.0
+
+func lurk_in(mode: OvertimeLurker.Mode, zone: StringName) -> bool:
+	if lurker and is_instance_valid(lurker):
+		return false
+	var p := _player()
+	if p == null:
+		return false
+	var l := OvertimeLurker.new()
+	l.player = p
+	l.director = director
+	l.blackout = blackout
+	l.allow_charge = GameState.day >= 3
+	l.rng.randomize()
+	if zone != &"":
+		l.zone = zone
+		var c := Vector2(p.global_position.x, p.global_position.z)
+		l.room_min = c - Vector2(LURK_REACH, LURK_REACH)
+		l.room_max = c + Vector2(LURK_REACH, LURK_REACH)
+		l.grid_step = 1.0
+	workshop.add_child(l)
+	if not l.begin(mode):
+		return false
+	lurker = l
+	return true
+
+
+## True while a sighting is out (anywhere).
+func lurker_out() -> bool:
+	return _lurker_out()
 
 
 ## Runs fn after a delay, unless this node is gone by then.

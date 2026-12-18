@@ -6,7 +6,7 @@ extends Node3D
 ## It is built far from the Workshop (at ORIGIN) and the doors move the player between the
 ## two, swapping the sky and ambience. Layout, in this node's space (+Z is south):
 ##   - the hub: the yard Chute, the quota board and the tower crane's mast, at the middle
-##   - eight bays in two rows (north and south of the hub); the crane drops cars into them
+##   - two bays between the hub and the office; the crane drops cars into them
 ##   - the site office (east), with the door back to the Workshop and a catalogue terminal
 ##   - a wall of shipping containers along the north edge, with one container missing: the
 ##     gap opens onto the fence lane, which loops (walk along it far enough and you are
@@ -19,8 +19,12 @@ signal player_left
 
 const ORIGIN := Vector3(-300, 0, 0)
 const YARD := Vector2(24.0, 18.0)  # half-extents of the fenced yard
-const BAYS := [Vector3(-13.5, 0, -10), Vector3(-4.5, 0, -10), Vector3(4.5, 0, -10), Vector3(13.5, 0, -10),
-	Vector3(-13.5, 0, 10), Vector3(-4.5, 0, 10), Vector3(4.5, 0, 10), Vector3(13.5, 0, 10)]
+## Two bays, just across from the site office door (Ash, 2026-12-17: no area needs more than
+## two cars; the rest of the yard stays empty).
+const BAYS := [Vector3(10.0, 0, -7.0), Vector3(10.0, 0, 7.0)]
+## Where Gofers cross the office's yard-side doorway (outside, inside).
+const OFFICE_DOOR_OUT := Vector3(17.4, 0, 0.0)
+const OFFICE_DOOR_IN := Vector3(19.6, 0, 0.0)
 const AISLE_NORTH := -6.0
 const AISLE_SOUTH := 6.0
 const HUB_HALF_X := 5.5
@@ -54,16 +58,19 @@ const ARRIVE_POS := Vector3(22.6, 0.1, 0.0)
 const OFFICE := Rect2(18.6, -3.4, 5.4, 6.8)  # x, z, size
 const WORKSHOP_DOOR := Vector3(-9.97, 0, -4.0)  # in the Workshop, behind the parts shelf
 const WORKSHOP_ARRIVE := Vector3(-8.9, 0.05, -4.0)
+const SHELF_OPEN := Vector3(0, 0, 3.6)
+const SHELF_SLIDE_TIME := 3.0
+const SHELF_CENTRE := Vector3(-9.6, 1.5, -4.0)  # Workshop space
+const SHELF_SEE_RANGE := 22.0  # anywhere in the Workshop with a clear view
+const SHELF_SEE_DOT := 0.85  # about 32 degrees either side of straight ahead
+const SHELF_KNOCK_EVERY := 6.0
 
 var workshop: Workshop
-var chute: Chute
-var cars: Array = [null, null, null, null, null, null, null, null]
-var gofers: Array[Gofer] = []
+var cars: Array = [null, null]
 var shelters: Array[Area3D] = []
 var env: Environment
 var sun: DirectionalLight3D
 var ambience: Node3D
-var shop_terminal: WorkshopProps.ShopTerminal
 var jib: Node3D
 var hook: Node3D
 var player_inside := false
@@ -78,9 +85,17 @@ var _workshop_env: Environment
 var _workshop_grade: Dictionary = {}
 var _drop_queue: Array[int] = []
 var _dropping := false
-var _fade: ColorRect
 var _mats: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+## True while the shelf is waiting for the catalogue to close, or sliding.
+var shelf_moving := false
+## True once the key is bought and the catalogue closed, until the player looks at the shelf.
+var shelf_waiting := false
+var _knock_timer := 0.0
+## The hallway to the Workshop.
+var passage: Passage
+var _door_lamp: OmniLight3D
+var _door_bulb: MeshInstance3D
 
 
 func _ready() -> void:
@@ -97,7 +112,6 @@ func _ready() -> void:
 	_build_decor()
 	AuditorClue.place(self, "back_lot", "The fence doesn't end. Don't waste your legs on it. The way out was never outside. It's the clock. R.",
 		Vector3(GATE_X + 9.0, 1.3, WALL_Z - CONTAINER_W / 2 - 0.01), PI)
-	_build_fade()
 	ambience = BackLotAmbience.new()
 	ambience.name = "Ambience"
 	add_child(ambience)
@@ -105,8 +119,9 @@ func _ready() -> void:
 	GameState.item_bought.connect(_on_item_bought)
 
 
-
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if shelf_waiting:
+		_update_shelf_wait(delta)
 	if player_inside:
 		_update_loop()
 
@@ -123,46 +138,22 @@ static func is_back_lot_point(pos: Vector3) -> bool:
 	return Workshop.area_id_at(pos) == &"back_lot"
 
 
-## Moves the player between the Workshop and the yard, with a short fade.
-func travel(to_yard: bool) -> void:
-	var player := workshop.player
-	if player == null or _fade.visible:
-		return
-	player.input_enabled = false
-	Sfx.play_3d(&"door_rattle", player.global_position, -6.0, 0.9)
-	_fade.visible = true
-	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0, 0.35)
-	tw.tween_callback(func():
-		if to_yard:
-			player.global_position = to_global(ARRIVE_POS)
-			player.rotation.y = PI / 2
-		else:
-			player.global_position = workshop.to_global(WORKSHOP_ARRIVE)
-			player.rotation.y = -PI / 2
-		player.camera.rotation.x = 0.0
-		player.velocity = Vector3.ZERO
-		workshop.sync_areas()
-		Sfx.play_3d(&"door_rattle", player.global_position, -8.0, 0.8))
-	tw.tween_interval(0.25)
-	tw.tween_property(_fade, "color:a", 0.0, 0.45)
-	tw.tween_callback(func():
-		_fade.visible = false
-		player.input_enabled = true
-		if to_yard:
-			Prop.event("enter_back_lot"))
+## The part of the world that counts as the Back Lot (yard, lane, office, its hallway end).
+func bounds() -> Rect2:
+	return Rect2(ORIGIN.x - 140.0, ORIGIN.z - 140.0, 280.0, 280.0)
+
+
+## The office's back doorway (Back Lot space): the hallway to the Workshop leaves here.
+func entrance() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(OFFICE.position.x + OFFICE.size.x, 0, OFFICE.position.y + OFFICE.size.y / 2))
 
 
 ## Matches the sky, light and ambience to where the player is (after travel or loading).
 func sync_player_area() -> void:
 	var inside := workshop.player != null and is_back_lot_point(workshop.player.global_position)
-	var we := _world_environment()
-	if we:
-		if _workshop_env == null:
-			_workshop_env = we.environment
-		we.environment = env if inside else _workshop_env
-	sun.visible = inside
-	_apply_grade(inside)
+	# Sky, sun and grade: Workshop.looks (AreaLooks), which blends them down the hallway.
+	if workshop.get(&"looks") == null:
+		_apply_look_now(inside)
 	ambience.set_active(inside)
 	# The Workshop's room tone is the only one of its sounds that isn't positional.
 	var wa := workshop.get_node_or_null("Ambience") as WorkshopAmbience
@@ -180,6 +171,17 @@ func sync_player_area() -> void:
 ## warm grade when back inside.
 const GRADE := {"shadow_tone": Vector3(0.95, 0.98, 1.0), "highlight_tone": Vector3(1.0, 1.0, 0.97),
 	"saturation": 0.72, "contrast": 1.04}
+
+
+## Without an AreaLooks (some tests build a bare Back Lot): swap sky, sun and grade directly.
+func _apply_look_now(inside: bool) -> void:
+	var we := _world_environment()
+	if we:
+		if _workshop_env == null:
+			_workshop_env = we.environment
+		we.environment = env if inside else _workshop_env
+	sun.visible = inside
+	_apply_grade(inside)
 
 
 func _apply_grade(inside: bool) -> void:
@@ -244,6 +246,7 @@ func spawn_car(bay: int, kind: StringName = &"", removed: Array = [], color: Var
 	car.position = b
 	car.rotation.y = PI / 2 if b.z < 0 else -PI / 2
 	car.build(workshop.car_def(kind), removed, color if color is Color else CAR_COLORS[_rng.randi() % CAR_COLORS.size()])
+	Workshop.tag_parts(car, &"back_lot")
 	car.crushed.connect(_on_car_crushed.bind(bay))
 	cars[bay] = car
 	if drop:
@@ -355,49 +358,20 @@ func is_inside_car_footprint(pos: Vector3) -> bool:
 
 
 # --- Gofers ------------------------------------------------------------------------------
+# Yard Gofers belong to the Workshop now (Workshop.sync_gofers); the yard gives them routes.
 
-func sync_gofers() -> void:
-	while gofers.size() < GameState.level(&"yard_gofer"):
-		var g := Gofer.new()
-		g.name = "YardGofer%d" % gofers.size()
-		g.workshop = self
-		add_child(g)
-		g.home = to_global(Vector3(-3.6 + gofers.size() * 0.9, 0, 5.0))
-		g.global_position = g.home
-		g.rotation.y = PI
-		gofers.append(g)
-
-
-func gofer_drop_point() -> Vector3:
-	return to_global(ARRIVE_POS)
-
-
-## Yard routing: out of a bay row to its aisle, round the end of the hub if crossing from
-## one side to the other, then into the destination's row.
+## Yard routing: straight there when nothing's in the way, else round the cars, the crane
+## and the hub (GoferPaths), and in and out of the office by its yard door.
 func gofer_route(from: Vector3, dest: Vector3) -> Array[Vector3]:
-	var a := to_local(from)
-	var d := to_local(dest)
-	var pts: Array[Vector3] = []
-	var a_north := a.z < -5.0
-	var d_north := d.z < -5.0
-	var a_aisle := AISLE_NORTH if a_north else AISLE_SOUTH
-	var d_aisle := AISLE_NORTH if d_north else AISLE_SOUTH
-	if absf(a.z) > 7.0 and absf(a.x - d.x) > 0.5:
-		pts.append(Vector3(a.x, 0, a_aisle))
-	if a_north != d_north:
-		var sx := signf(a.x) if absf(a.x) > 0.5 else (signf(d.x) if absf(d.x) > 0.5 else 1.0)
-		var x := sx * (HUB_HALF_X + 0.5)
-		if pts.is_empty() and absf(a.x) < HUB_HALF_X:
-			pts.append(Vector3(a.x, 0, a_aisle))
-		pts.append(Vector3(x, 0, a_aisle))
-		pts.append(Vector3(x, 0, d_aisle))
-	if absf(d.z) > 7.0 and absf(a.x - d.x) > 0.5:
-		pts.append(Vector3(d.x, 0, d_aisle))
-	pts.append(Vector3(d.x, 0, d.z))
-	var out: Array[Vector3] = []
-	for p in pts:
-		out.append(to_global(p) * Vector3(1, 0, 1))
-	return out
+	var nodes: Array = [to_global(OFFICE_DOOR_OUT), to_global(OFFICE_DOOR_IN)]
+	for i in BAYS.size():
+		var b: Vector3 = BAYS[i]
+		for c in GoferPaths.car_corners(b, PI / 2, Vector2(2.95, 1.15)):
+			nodes.append(to_global(c))
+	for p in [Vector3(-4.6, 0, -7.0), Vector3(4.0, 0, -7.0), Vector3(4.0, 0, 3.5), Vector3(-4.6, 0, 3.5)]:
+		nodes.append(to_global(p))  # round the crane, its shed and the hub sign
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	return GoferPaths.route(space, from, dest, nodes)
 
 
 # --- Unlocking ---------------------------------------------------------------------------
@@ -405,35 +379,133 @@ func gofer_route(from: Vector3, dest: Vector3) -> Array[Vector3]:
 func _on_item_bought(id: StringName) -> void:
 	if id == &"back_lot_key":
 		open_shelf(true)
-	elif id == &"yard_gofer":
-		sync_gofers()
 
 
-## Slides the Workshop's parts shelf aside to show the door.
+## Slides the Workshop's parts shelf aside to show the door. When animated, the shelf waits
+## until the catalogue is closed and the player is actually looking at it; until then
+## something knocks behind it every few seconds to draw them over. Then: a creak, a long
+## scrape, a little shake, and the lamp over the door flickers on.
 func open_shelf(animate: bool) -> void:
 	var shelf := workshop.get_node_or_null("PartsShelf") as Node3D
 	if shelf == null:
 		return
-	var open_pos := Vector3(0, 0, 3.6)
 	if not animate:
-		shelf.position = open_pos
+		shelf.position = SHELF_OPEN
+		set_door_lamp(true)
 		return
+	shelf_moving = true
+	var hud := workshop.hud
+	if hud != null and hud.shop != null and hud.shop.visible:
+		await hud.shop_closed
+	if not is_instance_valid(shelf):
+		return
+	_knock_timer = 1.2  # first knock soon after the catalogue closes
+	shelf_waiting = true
+
+
+## True when the player is in the Workshop, near enough, facing the shelf and can see it.
+func player_sees_shelf() -> bool:
+	var p := workshop.player
+	if p == null or not is_instance_valid(p) or not p.input_enabled or player_inside:
+		return false
+	if Workshop.area_id_at(p.global_position) != &"workshop":
+		return false
+	var cam: Camera3D = p.camera
+	var target := workshop.to_global(SHELF_CENTRE)
+	var to := target - cam.global_position
+	if to.length() > SHELF_SEE_RANGE:
+		return false
+	if (-cam.global_basis.z).dot(to.normalized()) < SHELF_SEE_DOT:
+		return false
+	# Ray runs a little past the centre so it meets the shelf's back sheet between the boards.
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, target + to.normalized() * 1.0, Greybox.LAYER_WORLD, [p.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var shelf := workshop.get_node_or_null("PartsShelf")
+	return not hit.is_empty() and shelf != null and shelf.is_ancestor_of(hit.collider)
+
+
+func _update_shelf_wait(delta: float) -> void:
+	if player_sees_shelf():
+		shelf_waiting = false
+		_slide_shelf()
+		return
+	_knock_timer -= delta
+	if _knock_timer <= 0.0:
+		_knock_timer = SHELF_KNOCK_EVERY
+		var at := workshop.to_global(WORKSHOP_DOOR + Vector3(0.3, 1.3, 0))
+		var tw := create_tween()
+		for i in 3:
+			tw.tween_callback(func(): Sfx.play_3d(&"clunk", at, 2.0, 0.6 + 0.04 * i))
+			tw.tween_interval(0.28)
+
+
+func _slide_shelf() -> void:
+	var shelf := workshop.get_node_or_null("PartsShelf") as Node3D
+	if shelf == null:
+		return
+	var at := workshop.to_global(WORKSHOP_DOOR + Vector3(0.6, 1.2, 0))
 	var tw := shelf.create_tween()
-	tw.tween_interval(0.6)
-	tw.tween_callback(func(): Sfx.play_3d(&"building_creak", workshop.to_global(WORKSHOP_DOOR + Vector3(0.5, 1.2, 0)), -2.0, 0.8))
-	tw.tween_property(shelf, "position", open_pos, 2.4).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): Sfx.play_3d(&"clunk", workshop.to_global(WORKSHOP_DOOR + Vector3(0.5, 0.5, 2.0)), -4.0, 0.7))
+	tw.tween_interval(0.3)
+	tw.tween_callback(func(): Sfx.play_3d(&"building_creak", at, 0.0, 0.7))
+	tw.tween_interval(0.4)
+	tw.tween_callback(func(): _shake(0.15))
+	tw.tween_property(shelf, "position", SHELF_OPEN, SHELF_SLIDE_TIME).set_trans(Tween.TRANS_SINE)
+	for i in 3:
+		tw.parallel().tween_callback(func(): Sfx.play_3d(&"building_creak", at + Vector3(0, 0, 1.2 * i), -3.0, 0.55 + 0.05 * i)).set_delay(0.9 * i)
+		tw.parallel().tween_callback(func(): _shake(0.08)).set_delay(0.9 * i + 0.3)
+	tw.tween_callback(func():
+		Sfx.play_3d(&"clunk", workshop.to_global(WORKSHOP_DOOR + Vector3(0.5, 0.5, 2.0)), 0.0, 0.7)
+		_shake(0.2))
+	tw.tween_interval(0.5)
+	tw.tween_callback(_flicker_lamp_on)
 
 
-## Builds the door behind the shelf, in the Workshop. Called by the Workshop after its props.
+func _shake(amount: float) -> void:
+	var p := workshop.player
+	if p != null and is_instance_valid(p) and not player_inside:
+		p.add_shake(amount)
+
+
+func _flicker_lamp_on() -> void:
+	var tw := create_tween()
+	for on in [true, false, true, false, false, true]:
+		tw.tween_callback(set_door_lamp.bind(on))
+		tw.tween_interval(0.09)
+	tw.tween_callback(func(): shelf_moving = false)
+
+
+## The caged lamp over the Back Lot door: dark until the key is bought.
+func set_door_lamp(on: bool) -> void:
+	if _door_lamp == null:
+		return
+	_door_lamp.visible = on
+	_door_bulb.material_override = Greybox.mat(Color(1.0, 0.85, 0.55), 2.5, false) if on else Greybox.mat(Color(0.3, 0.28, 0.25), 0.0, false)
+
+
+## Builds the hallway from behind the shelf in the Workshop to the office. Called by the
+## Workshop after its props. The Workshop's door stays locked until the key is bought and
+## the shelf has moved.
 func build_workshop_door() -> void:
-	var door := TransitDoor.new()
-	door.name = "BackLotDoor"
-	door.back_lot = self
-	door.to_yard = true
-	workshop.add_child(door)
-	door.position = WORKSHOP_DOOR
-	door.rotation.y = PI / 2
+	passage = workshop.add_passage(&"back_lot", Transform3D(Basis(), ORIGIN) * entrance(), "BACK LOT", &"back_lot_key")
+	passage.near_door.lock_check = func(): return shelf_moving
+	passage.near_door.locked_text = "Locked."
+	passage.near_door.prompt_text = "[E] Open the door to the Back Lot"
+	# Lamp above the door, on the wall above the shelf. Kept under its own node so the
+	# Workshop's horror doesn't take it for a ceiling fixture.
+	var rig := Node3D.new()
+	rig.name = "BackLotDoorLamp"
+	workshop.add_child(rig)
+	rig.position = WORKSHOP_DOOR
+	Art.box(rig, Vector3(0.08, 3.25, 0), Vector3(0.16, 0.06, 0.2), Art.surface("steel_dark"))
+	_door_bulb = Art.cylinder(rig, Vector3(0.18, 3.17, 0), 0.06, 0.12, Greybox.mat(Color(0.3, 0.28, 0.25), 0.0, false), 8)
+	_door_lamp = OmniLight3D.new()
+	_door_lamp.name = "Light"
+	_door_lamp.light_color = Color(1.0, 0.8, 0.5)
+	_door_lamp.light_energy = 1.6
+	_door_lamp.omni_range = 4.5
+	_door_lamp.position = Vector3(0.4, 3.0, 0)
+	rig.add_child(_door_lamp)
+	set_door_lamp(GameState.owns(&"back_lot_key"))
 
 
 # --- Save / load -------------------------------------------------------------------------
@@ -452,11 +524,10 @@ func restore(d: Dictionary) -> void:
 		if b == null:
 			spawn_car(i, &"", [], null, false)
 		else:
-			spawn_car(i, StringName(b.get("car", "saloon")), b.get("removed", []), Color.html(b.get("color", "6b737f")), false).restore_turns(b.get("turns", {}))
+			spawn_car(i, StringName(b.get("car", "saloon")), b.get("removed", []), Color.html(b.get("color", "6b737f")), false)
 	loops = int(d.get("loops", 0))
 	if GameState.owns(&"back_lot_key"):
 		open_shelf(false)
-	sync_gofers()
 	sync_player_area()
 
 
@@ -644,17 +715,18 @@ func _wreck_stack(base: Vector3, count: int, variant: int, yaw := 0.0, collide :
 # --- Building: the hub (Chute, board, crane) ---------------------------------------------
 
 func _build_hub() -> void:
-	chute = workshop.chute
-	Greybox.label(self,"FREIGHT   /   RETURN VIA OFFICE",Vector3(0,1.65,2),.006,Color("ffe3aa"),38,3.45)
+	# No Chute out here any more: everything goes back to the Workshop. A sign says so.
+	var sign_board := Art.solid(self, Vector3(0, 1.6, 2.0), Vector3(1.8, 0.7, 0.06), Art.paint(Color(0.86, 0.84, 0.76), "painted_metal", 4.0))
+	sign_board.name = "HubSign"
+	Art.solid(self, Vector3(0, 0.6, 2.0), Vector3(0.08, 1.2, 0.08), _mat("post"))
+	for face in [1.0, -1.0]:
+		var l1 := Greybox.label(self, "ALL PARTS TO", Vector3(0, 1.78, 2.0 + face * 0.04), 0.005, Color(0.15, 0.15, 0.15), 32)
+		var l2 := Greybox.label(self, "THE WORKSHOP CHUTE", Vector3(0, 1.5, 2.0 + face * 0.04), 0.005, Color(0.6, 0.12, 0.08), 32)
+		if face < 0.0:
+			l1.rotation.y = PI
+			l2.rotation.y = PI
 	# Concrete pad under the hub.
 	Art.box(self, Vector3(0, 0.02, -0.6), Vector3(10.0, 0.04, 8.0), Art.surface("concrete"))
-	# Quota board on two posts beside the Chute.
-	var board := WorkshopProps.QuotaBoard.new()
-	board.name = "YardQuotaBoard"
-	add_child(board)
-	board.position = Vector3(3.6, 2.3, 2.1)
-	for px in [2.5, 4.7]:
-		Art.solid(self, Vector3(px, 1.5, 2.0), Vector3(0.12, 3.0, 0.12), _mat("post"))
 	# Prop's PA horn on a pole.
 	Art.cylinder(self, Vector3(-3.0, 3.0, 2.2), 0.05, 6.0, _mat("post"), 6)
 	var horn := Art.cylinder(self, Vector3(-3.0, 5.6, 2.45), 0.08, 0.5, Art.paint(Color(0.85, 0.82, 0.7), "painted_metal"), 8, Vector3(-PI / 2 + 0.3, 0, 0), 0.28)
@@ -732,7 +804,12 @@ func _build_office() -> void:
 	Art.box(self, Vector3(cx, 0.015, cz), Vector3(w, 0.03, d), Art.surface("diamond_plate"))
 	var roof := Art.solid(self, Vector3(cx, h + 0.06, cz), Vector3(w + 0.4, 0.12, d + 0.4), _mat("corrugated"))
 	roof.name = "OfficeRoof"
-	Art.solid(self, Vector3(x0 + w - t / 2, h / 2, cz), Vector3(t, h, d), wall)  # east (back to the Workshop)
+	# East wall, with the doorway to the hallway back to the Workshop.
+	var dg := AreaDoor.DOORWAY_W
+	var dseg := (d - dg) / 2
+	for sz in [-1.0, 1.0]:
+		Art.solid(self, Vector3(x0 + w - t / 2, h / 2, cz + sz * (dg / 2 + dseg / 2)), Vector3(t, h, dseg), wall)
+	Art.solid(self, Vector3(x0 + w - t / 2, (AreaDoor.DOORWAY_H + h) / 2, cz), Vector3(t, h - AreaDoor.DOORWAY_H, dg), wall)
 	Art.solid(self, Vector3(cx, h / 2, z0 + t / 2), Vector3(w, h, t), wall)
 	Art.solid(self, Vector3(cx, h / 2, z0 + d - t / 2), Vector3(w, h, t), wall)
 	var gap := 1.3
@@ -744,23 +821,10 @@ func _build_office() -> void:
 	for wz in [z0 + seg / 2, z0 + d - seg / 2]:
 		var win := Art.box(self, Vector3(x0 - 0.005, 1.6, wz), Vector3(0.02, 0.7, 1.2), PartLook.glass())
 		win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The door back to the Workshop, in the east wall.
-	var door := TransitDoor.new()
-	door.name = "WorkshopDoor"
-	door.back_lot = self
-	door.to_yard = false
-	add_child(door)
-	door.position = Vector3(x0 + w - t, 0.03, cz)
-	door.rotation.y = -PI / 2
 	# A desk with the catalogue terminal.
 	Art.solid(self, Vector3(x0 + 1.0, 0.55, z0 + 0.6), Vector3(1.6, 0.06, 0.8), Art.surface("wood"))
 	for lx in [x0 + 0.3, x0 + 1.7]:
 		Art.box(self, Vector3(lx, 0.33, z0 + 0.6), Vector3(0.05, 0.5, 0.7), Art.surface("steel_dark"))
-	shop_terminal = WorkshopProps.ShopTerminal.new()
-	shop_terminal.name = "YardShopTerminal"
-	add_child(shop_terminal)
-	shop_terminal.position = Vector3(x0 + 1.0, 0.58, z0 + 0.55)
-	shop_terminal.rotation.y = 0.0
 	# Yard rules on the inside wall facing the door, and on the outside by the door.
 	Art.quad(self, Vector3(x0 + w - t - 0.01, 1.6, z0 + d - 1.0), Vector2(0.75, 0.5), _mat("sign"), Vector3(0, -PI / 2, 0))
 	Art.quad(self, Vector3(x0 - 0.01, 1.7, z0 + seg + gap + 0.5), Vector2(0.9, 0.6), _mat("sign"), Vector3(0, -PI / 2, 0))
@@ -861,11 +925,9 @@ func _build_floodlights() -> void:
 
 
 func _build_decor() -> void:
-	# Stacks along the inside of the east, west and south fences.
+	# A few stacks in the corners of the yard. The rest of it is left empty on purpose.
 	var spots := [
-		[Vector3(-22.4, 0, -12.0), 3, 0.0], [Vector3(-22.4, 0, -7.6), 2, 0.0], [Vector3(-22.4, 0, 8.5), 3, 0.0], [Vector3(-22.4, 0, 13.6), 2, 0.0],
-		[Vector3(-14.0, 0, 16.4), 2, PI / 2], [Vector3(-9.5, 0, 16.4), 3, PI / 2], [Vector3(2.0, 0, 16.4), 2, PI / 2], [Vector3(6.5, 0, 16.4), 1, PI / 2],
-		[Vector3(22.4, 0, -12.5), 3, 0.0], [Vector3(22.4, 0, -7.8), 2, 0.0], [Vector3(22.4, 0, 7.5), 2, 0.0],
+		[Vector3(-22.4, 0, -12.0), 3, 0.0], [Vector3(-14.0, 0, 16.4), 2, PI / 2], [Vector3(22.4, 0, -12.5), 3, 0.0],
 	]
 	var v := 0
 	for s in spots:
@@ -896,49 +958,3 @@ func _build_decor() -> void:
 		m.position = p
 		m.add_to_group(&"glimpse_spots")
 		add_child(m)
-
-
-func _build_fade() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 4
-	add_child(layer)
-	_fade = ColorRect.new()
-	_fade.color = Color(0, 0, 0, 0)
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fade.visible = false
-	layer.add_child(_fade)
-
-
-## A door between the Workshop and the yard. Steel, a push bar, a little window you can't
-## see anything through.
-class TransitDoor extends Node3D:
-	var back_lot: BackLot
-	var to_yard := true
-
-	func _ready() -> void:
-		var frame := Art.paint(Color(0.3, 0.32, 0.3), "painted_metal", 3.0)
-		var leaf := Art.paint(Color(0.55, 0.58, 0.55) if to_yard else Color(0.62, 0.6, 0.52), "painted_metal", 3.0)
-		var body := Art.solid(self, Vector3(0, 1.05, 0.03), Vector3(1.0, 2.1, 0.06), leaf)
-		body.set_meta(&"interact_target", self)
-		for sx in [-0.56, 0.56]:
-			Art.box(self, Vector3(sx, 1.1, 0.03), Vector3(0.1, 2.2, 0.1), frame)
-		Art.box(self, Vector3(0, 2.18, 0.03), Vector3(1.22, 0.1, 0.1), frame)
-		Art.box(self, Vector3(0, 1.0, 0.08), Vector3(0.8, 0.05, 0.05), Art.surface("steel"))  # push bar
-		Art.box(self, Vector3(0, 1.6, 0.065), Vector3(0.3, 0.3, 0.01), Greybox.mat(Color(0.85, 0.86, 0.85), 0.6, false))
-		var sign_text := "BACK LOT" if to_yard else "WORKSHOP"
-		Greybox.label(self, sign_text, Vector3(0, 2.0, 0.065), 0.0045, Color(0.1, 0.1, 0.1), 32)
-
-	func get_prompt(_player) -> String:
-		return "[E] Go out to the Back Lot" if to_yard else "[E] Back to the Workshop"
-
-	func interact(_player) -> void:
-		back_lot.travel(to_yard)
-
-func clear_of_cars(pos: Vector3) -> Vector3:
-	if is_inside_car_footprint(pos):
-		for bay in BAYS:
-			var delta: Vector3 = to_local(pos)-bay
-			if absf(delta.x)<1.15 and absf(delta.z)<2.95:
-				return to_global(bay+Vector3(1.65 if delta.x>=0 else -1.65,delta.y,delta.z))
-	return pos

@@ -6,9 +6,11 @@
 script = ExtResource("1_up")
 id = &"yard_crane"
 display_name = "Crane priority"
-price = 800
+price = 1200
 description = "The crane drops a fresh car into an empty bay faster. Each level halves the wait."
 max_level = 2
 price_growth = 2.0
 requires = &"back_lot_key"
 min_quota = 6
+shop_tab = &"skills"
+shop_group = "Fresh cars"

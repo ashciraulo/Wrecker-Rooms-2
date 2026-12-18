@@ -1,10 +1,12 @@
 {
 	"_comment": "Prop's PA lines for the Workshop. Each key is an event; lines play in order. Text only for now.",
 	"intro": [
-		"You’re early. The clock says 7:58 again.",
-		"Press E at the clock. Turn around and hold the left mouse button on a bolt.",
-		"There’s one Chute, here in the Workshop. Anything you find comes back here.",
-		"All six doors are on this floor. I counted them twice."
+		"Morning! You must be the new hire. Welcome to the workshop.",
+		"I'm the Proprietor. Everyone calls me Prop. You can too.",
+		"Small thing: the roller doors are having a little lockdown issue. Nothing to worry about.",
+		"While I sort it out, why not get a head start? I've left you a spanner. A gift.",
+		"Unbolt the parts, bring them to the Chute. I'll take care of you. We're like family here.",
+		"Punch in at the time clock when you're ready. Shifts are short here. You'll want more of them."
 	],
 	"first_bolt": [
 		"Lefty loosey! You're a natural."

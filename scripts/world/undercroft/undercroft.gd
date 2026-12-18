@@ -15,6 +15,8 @@ extends WreckArea
 
 const ORIGIN := Vector3(300, 0, 0)
 ## Cars down here, with weights. The dark end gets more utes (worth more).
+## Which painted spaces (north row, by x) have a car in them.
+const CAR_BAY_X := [0.0, 7.5]
 const CAR_MIX_LIT := {&"old_saloon": 0.7, &"old_ute": 0.3}
 const CAR_MIX_DARK := {&"old_saloon": 0.4, &"old_ute": 0.6}
 const CAR_COLORS := [Color(0.36, 0.3, 0.22), Color(0.45, 0.42, 0.3), Color(0.3, 0.33, 0.3), Color(0.5, 0.44, 0.36),
@@ -46,13 +48,15 @@ func _init() -> void:
 	car_colors = CAR_COLORS
 	respawn_delay_base = 10.0
 	respawn_upgrade = &"lift_line"
-	gofer_upgrade = &"under_gofer"
 	arrive_pos = UndercroftLayout.ARRIVE
 	arrive_yaw = PI
+	arrive_event = "enter_undercroft"
+	entrance = UndercroftLayout.entrance()
 	grade = GRADE
-	for sz in [-1.0, 1.0]:
-		for x in UndercroftLayout.BAY_X:
-			bays.append({"pos": Vector3(x, 0, sz * UndercroftLayout.ROW_Z), "yaw": -sz * PI / 2})
+	# Two cars in the north row, one under the lit bank and one just past it in the dark
+	# (Ash, 2026-12-17: no area needs more than two; the other spaces stand empty).
+	for x in CAR_BAY_X:
+		bays.append({"pos": Vector3(x, 0, -UndercroftLayout.ROW_Z), "yaw": PI / 2})
 
 
 func _make_environment() -> Environment:
@@ -96,7 +100,6 @@ func _build() -> void:
 func _late_setup() -> void:
 	if workshop and workshop.player:
 		torch.attach(workshop.player)
-	_build_entry_door()
 
 
 func _physics_process(_delta: float) -> void:
@@ -108,19 +111,6 @@ func _physics_process(_delta: float) -> void:
 func _light_hub_props() -> void:
 	# The catalogue and clock sit under the hub lamps; a sign over the Chute.
 	Greybox.label(self, "STAFF  P1", UndercroftLayout.HUB_CHUTE + Vector3(0, 2.75, -0.6), 0.008, Color(0.95, 0.6, 0.2), 64)
-
-
-func _build_entry_door() -> void:
-	var back := AreaDoor.new()
-	back.name = "StairsUp"
-	back.workshop = workshop
-	back.label_text = "WORKSHOP"
-	back.prompt_text = "[E] Workshop and Chute"
-	back.leaf_color = Color(0.5, 0.42, 0.3)
-	back.target_pos = Workshop.threshold(area_id)
-	back.target_yaw = PI / 2
-	add_child(back)
-	back.position = UndercroftLayout.STAIRS + Vector3(0, 0, -1.2)
 
 
 ## New cars come up on the bay's lift: the floor plate rises with the car.

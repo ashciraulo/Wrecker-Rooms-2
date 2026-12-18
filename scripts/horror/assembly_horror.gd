@@ -114,7 +114,7 @@ func _line_stops() -> bool:
 	Sfx.play_3d(&"clunk", line.to_global(Vector3(0, 1, 0)), 2.0, 0.5, 0.0)
 	if hum:
 		hum.stream_paused = true
-	for arm in assembly.arms:
+	for arm in _crew():
 		arm.set_physics_process(false)
 	var tw := create_tween()
 	tw.tween_interval(_rng.randf_range(4.0, 7.0))
@@ -122,7 +122,7 @@ func _line_stops() -> bool:
 		Sfx.play_3d(&"clunk", line.to_global(Vector3(0, 1, 0)), 0.0, 0.7, 0.0)
 		if hum and is_instance_valid(hum):
 			hum.stream_paused = false
-		for arm in assembly.arms:
+		for arm in _crew():
 			if is_instance_valid(arm):
 				arm.set_physics_process(true))
 	return true
@@ -159,7 +159,7 @@ func _roll_call() -> bool:
 
 ## The wrecker arms stop work and turn, slowly, to look at you.
 func _arms_watch() -> bool:
-	if not _inside() or _days_here() < 2 or assembly.arms.is_empty():
+	if not _inside() or _days_here() < 2 or _crew().is_empty():
 		return false
 	_arms_look(true)
 	Sfx.play_3d(&"building_creak", player().global_position + Vector3(0, 2, 3), 0.0, 1.4, 0.1)
@@ -167,15 +167,16 @@ func _arms_watch() -> bool:
 	return true
 
 
-## Stops the arms and turns them to face the player, or lets them get back to work.
+func _crew() -> Array:
+	return workshop.gofers.filter(func(unit): return workshop.area_at(unit.global_position) == &"assembly")
+
+
 func _arms_look(on: bool) -> void:
-	for arm in assembly.arms:
-		if not is_instance_valid(arm):
-			continue
-		arm.set_physics_process(not on)
+	for unit in _crew():
+		unit.set_physics_process(not on)
 		if on:
-			var tw := arm.create_tween()
-			tw.tween_method(func(_t): if is_instance_valid(arm) and player(): arm._aim_at(player().camera.global_position, 0.03), 0.0, 1.0, 2.0)
+			var delta_pos: Vector3 = player().global_position - unit.global_position
+			unit.create_tween().tween_property(unit, "rotation:y", atan2(-delta_pos.x, -delta_pos.z), 1.2)
 
 
 ## The next car out of the fog has your name on its tag.
@@ -192,11 +193,15 @@ func _auditor_glimpse() -> bool:
 		return false
 	var p: Node3D = player()
 	var options: Array = []
-	for s in assembly.glimpse_spots():
-		var d := view_dot(s + Vector3.UP)
-		var dist: float = s.distance_to(p.global_position)
-		if d > 0.3 and d < 0.9 and dist > 12.0 and dist < 45.0:
-			options.append(s)
+	var near = ScareSpot.near_view(p, &"assembly", 6.5, 14.0, 0.68, 0.94, _rng)
+	if near != null:
+		options.append(near)
+	else:
+		for s in assembly.glimpse_spots():
+			var d := view_dot(s + Vector3.UP)
+			var dist: float = s.distance_to(p.global_position)
+			if d > 0.3 and d < 0.9 and dist > 12.0 and dist < 45.0:
+				options.append(s)
 	if options.is_empty():
 		return false
 	var at: Vector3 = options.pick_random()
@@ -220,6 +225,7 @@ func _auditor_glimpse() -> bool:
 	watch.wait_time = 0.1
 	watch.autostart = true
 	fig.add_child(watch)
+	ScareSpot.draw_attention(fig, p.global_position, fig.global_position)
 	watch.timeout.connect(func():
 		if not is_instance_valid(p):
 			fig.queue_free()
@@ -227,6 +233,6 @@ func _auditor_glimpse() -> bool:
 		seen[1] += 0.1
 		if view_dot(fig.global_position + Vector3.UP * 1.4) > 0.97:
 			seen[0] += 0.1
-		if seen[0] >= 0.4 or p.global_position.distance_to(start) > 3.0 or seen[1] > 9.0:
+		if seen[0] >= 1.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
 			fig.queue_free())
 	return true

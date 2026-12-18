@@ -1,18 +1,26 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-godot_bin="${GODOT:-godot}"
-"$godot_bin" --version | grep '^4\.7\.2\.stable'
+engine="${GODOT:-godot}"
 out=build/windows
 mkdir -p "$out"
-"$godot_bin" --headless --import
-"$godot_bin" --headless --quit-after 120
-"$godot_bin" --headless tests/run.tscn
-"$godot_bin" --headless --export-release "Windows Desktop" "$out/WreckerRooms.exe"
-"$godot_bin" --headless --script tests/notices.gd
+run_checked() {
+  "$engine" --headless "$@" >build/latest.log 2>&1 || { cat build/latest.log; exit 1; }
+  if grep -E 'SCRIPT ERROR|^ERROR:|^FAIL ' build/latest.log; then exit 1; fi
+}
+run_checked --import
+run_checked --quit-after 12
+if [ "${SKIP_TESTS:-0}" != 1 ]; then
+  for suite in tests/run_*tests.tscn; do
+    echo "$suite"
+    run_checked "$suite"
+    grep 'checks, 0 failed' build/latest.log
+  done
+fi
+run_checked --export-release "Windows Desktop" "$out/WreckerRooms.exe"
+run_checked --script tests/notices.gd
 cp PLAY.txt CREDITS.md "$out"
-sed 's/$/\r/' Tour.bat > "$out/Tour.bat"
-(git rev-parse HEAD 2>/dev/null || echo "Night Shift source archive") > "$out/REVISION.txt"
+(git rev-parse HEAD 2>/dev/null || echo "Fleet source archive") > "$out/REVISION.txt"
 cd "$out"
-zip -q -9 ../WreckerRooms-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt Tour.bat CREDITS.md Godot-Notices.txt REVISION.txt
-unzip -t ../WreckerRooms-Windows-x64.zip
+zip -q -9 ../WreckerRooms-0.4-Fleet-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt CREDITS.md Godot-Notices.txt REVISION.txt
+unzip -t ../WreckerRooms-0.4-Fleet-Windows-x64.zip

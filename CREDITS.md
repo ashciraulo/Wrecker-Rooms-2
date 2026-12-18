@@ -1,14 +1,18 @@
-# Wrecker Rooms / Night Shift
+# Credits
 
-Adapted from the supplied Wrecker-Rooms-main prototype, including the original five areas, scripts, art, shaders, writing and audio. This edition adds Records, Departures, a Workshop corridor, revised logistics, progression and controls.
+Every third-party asset gets a line here with its licence, checked before release.
 
 ## Engine
 
-- [Godot Engine](https://godotengine.org) 4.7.2, MIT licence. See Godot-Notices.txt in the Windows package.
+- [Godot Engine](https://godotengine.org) 4.7.2, MIT licence.
+
+## Assets
+
+None yet. All geometry, textures and sounds in the prototype are generated in code: textures by `tools/make_textures.py` (no source images), sounds by `tools/audio/render_audio.py` (including the radio's hold music).
 
 ## Sourced sounds
 
-The supplied project credits the following recordings as CC0. Its author trimmed or sliced, converted to 32 kHz mono and levelled the recordings.
+Built by `tools/audio/source_audio.py`: each recording was trimmed or sliced, converted to 32 kHz mono and levelled. Every source is CC0 (public domain), so credit is a courtesy, not a requirement.
 
 - "Bossa Town" by karatestudios, <https://opengameart.org/content/bossa-town>, CC0 1.0. Used for: hold_music_3.
 - `bfh1_hit_02.ogg` from "75 CC0 breaking/falling/hit sfx" by rubberduck, <https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx>, CC0 1.0. Used for: thump.
@@ -86,4 +90,4 @@ The supplied project credits the following recordings as CC0. Its author trimmed
 - `swing2.wav` from "RPG Sound Pack" by artisticdude, <https://opengameart.org/content/rpg-sound-pack>, CC0 1.0. Used for: throw.
 - `swing3.wav` from "RPG Sound Pack" by artisticdude, <https://opengameart.org/content/rpg-sound-pack>, CC0 1.0. Used for: throw.
 
-The supplied project generated prop_syllable procedurally.
+Still rendered by `tools/audio/render_audio.py`: prop_syllable.

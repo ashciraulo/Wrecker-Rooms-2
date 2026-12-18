@@ -6,7 +6,6 @@ signal detached(part: Part)
 
 var def: PartDef
 var car: Car
-var source_area: StringName = &"workshop"
 var car_def_id: StringName
 var attached := true
 var held := false
@@ -82,6 +81,7 @@ func attach_to(owner_car: Car) -> void:
 	collision_mask = 0
 	position = def.position
 	var rust: float = owner_car.def.rust if owner_car.def else 0.0
+	var glue: float = owner_car.def.glue if owner_car.def else 0.0
 	for i in def.bolts.size():
 		var bolt := Bolt.new()
 		add_child(bolt)
@@ -90,6 +90,8 @@ func attach_to(owner_car: Car) -> void:
 		# comes back with the same ones.
 		if rust > 0.0 and posmod(hash("%s|%s|%d" % [owner_car.body_color.to_html(false), def.id, i]), 1000) < int(rust * 1000.0):
 			bolt.set_rusted(true)
+		elif glue > 0.0 and posmod(hash("%s|%s|%d|glue" % [owner_car.body_color.to_html(false), def.id, i]), 1000) < int(glue * 1000.0):
+			bolt.set_glued(true)
 		bolts.append(bolt)
 
 
@@ -133,7 +135,6 @@ func detach() -> void:
 	if not attached:
 		return
 	attached = false
-	source_area = Workshop.area_id_at(global_position)
 	var world := car.get_parent() if car else get_tree().current_scene
 	var out := (global_basis * def.bolt_normal).normalized()
 	var owner_car := car
@@ -230,7 +231,8 @@ func _physics_process(delta: float) -> void:
 	_rest_check -= delta
 	if _rest_check <= 0.0:
 		_rest_check = 1.0
-		if not attached and not held and not freeze and not consumed and linear_velocity.length() < 0.1:
+		# Slow is enough: a round part (an exhaust, a wheel) can creep under a car for seconds.
+		if not attached and not held and not freeze and not consumed and linear_velocity.length() < 0.6:
 			var world := get_tree().get_first_node_in_group(&"world")
 			if world and world.has_method(&"clear_of_cars"):
 				var out: Vector3 = world.clear_of_cars(global_position)

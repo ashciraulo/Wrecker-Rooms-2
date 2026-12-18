@@ -5,6 +5,7 @@ extends RefCounted
 
 class TimeClock extends Node3D:
 	var face: Label3D
+	var _ready_at := -1.0
 
 	func _ready() -> void:
 		var body := Art.solid(self, Vector3(0, 0, 0.12), Vector3(0.4, 0.55, 0.24), Art.paint(Color(0.62, 0.56, 0.42), "painted_metal", 5.0))
@@ -24,6 +25,8 @@ class TimeClock extends Node3D:
 			face.text = "IN"
 
 	func get_prompt(_player) -> String:
+		if GameState.play_time < _ready_at:
+			return "Stamping card..."
 		if not GameState.shift_active:
 			return "[E] Clock in  (start day %d)" % GameState.day
 		if GameState.is_time_up():
@@ -35,6 +38,9 @@ class TimeClock extends Node3D:
 		return 1.0 if GameState.shift_active and not GameState.is_time_up() else 0.0
 
 	func interact(_player) -> void:
+		if GameState.play_time < _ready_at:
+			return
+		_ready_at = GameState.play_time + 0.85
 		Sfx.play_3d(&"clock_punch", global_position, -2.0, 1.0, 0.03)
 		if GameState.shift_active:
 			var summary := GameState.clock_out()

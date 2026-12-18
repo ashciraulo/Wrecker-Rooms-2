@@ -100,18 +100,4 @@ func crush() -> void:
 
 
 func save_state() -> Dictionary:
-	var turns := {}
-	for id in parts:
-		var bolts: Array[Bolt] = parts[id].bolts
-		if bolts.any(func(b): return b.progress > 0.0):
-			turns[String(id)] = bolts.map(func(b): return b.progress)
-	return {"turns": turns, "car": String(def.id), "removed": removed.map(func(x): return String(x)), "color": body_color.to_html(false)}
-
-
-func restore_turns(turns: Dictionary) -> void:
-	for id in turns:
-		if not parts.has(id):
-			continue
-		var bolts: Array[Bolt] = parts[id].bolts
-		for i in mini(bolts.size(), turns[id].size()):
-			bolts[i].restore_progress(float(turns[id][i]))
+	return {"car": String(def.id), "removed": removed.map(func(x): return String(x)), "color": body_color.to_html(false)}
