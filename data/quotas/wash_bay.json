@@ -62,7 +62,7 @@
 				{
 					"stat": "sockets",
 					"target": 1,
-					"label": "Fit 1 Gofers in Fleet"
+					"label": "Fit 1 Gofer in Fleet"
 				},
 				{
 					"stat": "wash.engines",
