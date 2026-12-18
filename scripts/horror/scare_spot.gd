@@ -73,7 +73,9 @@ static func draw_attention(host: Node3D, eye: Vector3, point: Vector3) -> void:
 	lamp.omni_range = 4.0
 	lamp.light_energy = 0
 	Sfx.focus_sighting()
-	Sfx.sighting(&"distant_knock", lamp.global_position, 5.0, 0.69, 0.04)
+	# Dry panel strikes carry the rhythm on small speakers. Keep the rumble underneath.
+	Sfx.sighting(&"sighting_knock", lamp.global_position, 3.0, 1.05, 0.02)
+	Sfx.sighting(&"distant_knock", lamp.global_position, -10.0, 1.04, 0.02)
 	var tw := lamp.create_tween()
 	tw.tween_property(lamp, "light_energy", 2.6, 0.28)
 	tw.tween_property(lamp, "light_energy", 0.55, 0.54)

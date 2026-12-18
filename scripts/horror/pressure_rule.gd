@@ -21,7 +21,6 @@ var valve: PipeValve
 var time_left := 0.0
 var window := WINDOW
 var _alert: Label
-var _pulse := 0.0
 var _knock_t := 0.0
 var _inside_time := 0.0
 
@@ -96,9 +95,10 @@ func start_knock(v: PipeValve) -> void:
 	time_left = window
 	_knock_t = 0.0
 	valve.start_knocking()
-	_pulse = 0.0
-	Sfx.play_2d(&"terminal_beep", -3.0, 0.72)
-	_signal_knock(0.0)
+	Sfx.focus_sighting(1.8)
+	Sfx.play_2d(&"terminal_beep", -9.0, 0.72)
+	_signal_knock()
+	_strike(0.0)
 	warn()
 	if first:
 		Prop.event("pressure_rule_intro")
@@ -118,20 +118,19 @@ func _process(delta: float) -> void:
 		resolve()
 		return
 	time_left -= delta
-	_signal_knock(delta)
+	_signal_knock()
 	var urgency := 1.0 - time_left / window
 	valve.set_pressure(urgency)
 	Sfx.tension = maxf(Sfx.tension, clampf(urgency * 0.85, 0.0, 0.85))
 	_knock_t -= delta
-	if _knock_t <= 0.0:
-		_knock_t = lerpf(1.4, 0.35, urgency)
-		Sfx.play_3d(&"clang", valve.global_position, lerpf(-6.0, 4.0, urgency), lerpf(0.55, 0.8, urgency), 0.05)
+	if _knock_t <= 0.0 and time_left > 0.0:
+		_strike(urgency)
 	if time_left <= 0.0:
 		_burst()
 
 
 # Bearing is relative to the player, not the pitched camera. Distance is direct.
-func _signal_knock(delta: float) -> void:
+func _signal_knock() -> void:
 	var offset := player.to_local(valve.global_position)
 	var angle := rad_to_deg(atan2(offset.x, -offset.z))
 	var bearing := "AHEAD"
@@ -143,10 +142,11 @@ func _signal_knock(delta: float) -> void:
 	_alert.show()
 	_alert.text = "PIPE KNOCK   /   %ds\n%s   %dm   /   HOLD E AT VALVE" % [maxi(0, ceili(time_left)), bearing, ceili(metres)]
 	_alert.modulate = Color("ff9174") if time_left <= 8 else Color("ffdc84")
-	_pulse -= delta
-	if _pulse <= 0:
-		_pulse = 1.2 if time_left <= 8 else 3.0
-		Sfx.play_2d(&"clang", -9.0, 0.63)
+
+
+func _strike(urgency: float) -> void:
+	_knock_t = lerpf(1.35, 0.48, urgency)
+	Sfx.valve_knock(valve.global_position, player.global_position, urgency)
 
 
 func _on_bled(v: PipeValve) -> void:

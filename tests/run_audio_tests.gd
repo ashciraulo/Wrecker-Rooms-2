@@ -15,7 +15,7 @@ func _ready() -> void:
 func _run() -> void:
 	Prop.muted = true
 	for t in [&"test_manifest_loads", &"test_code_uses_real_ids", &"test_buses", &"test_variants_rotate",
-			&"test_instance_cap", &"test_volume_settings", &"test_mix", &"test_babble", &"test_quota_jingle_replaces_chime",
+			&"test_instance_cap", &"test_volume_settings", &"test_mix", &"test_valve_range", &"test_babble", &"test_quota_jingle_replaces_chime",
 			&"test_workshop_ambience", &"test_recorded_line_lookup"]:
 		current = t
 		GameState.reset()
@@ -222,3 +222,14 @@ func test_mix() -> void:
 	check(AudioServer.is_bus_mute(cue) and Sfx._hold == 0, "muting effects silences sightings without ducking")
 	Sfx.set_volume(&"SFX", saved, false)
 	await get_tree().create_timer(.6).timeout
+
+func test_valve_range() -> void:
+	var near := Sfx.valve_knock(Vector3.LEFT*2, Vector3.ZERO, 0)
+	var far := Sfx.valve_knock(Vector3.RIGHT*PressureRule.FAR, Vector3.ZERO, 0)
+	var beyond := Sfx.valve_knock(Vector3.RIGHT*60, Vector3.ZERO, 1)
+	check(far.bus == &"Sightings" and far.max_distance == 0.0, "pipe warning has no hard cutoff")
+	check(far.attenuation_model == AudioStreamPlayer3D.ATTENUATION_DISABLED, "no double attenuation")
+	check(far.volume_db >= -5 and far.volume_db < near.volume_db, "distant valve loses at most 4 dB")
+	check(beyond.volume_db >= -5 and beyond.pitch_scale > far.pitch_scale, "urgent pipe carries beyond selection range")
+	check(far.global_position.x == PressureRule.FAR and near.global_position.x == -2, "each knock comes from the valve")
+	await get_tree().create_timer(1).timeout

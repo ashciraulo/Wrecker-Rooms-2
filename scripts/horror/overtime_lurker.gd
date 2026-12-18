@@ -507,6 +507,8 @@ func _end(how: StringName) -> void:
 ## more often than not, because it's the one you can see from anywhere.
 func play_cue(id: StringName = &"") -> StringName:
 	var pool: Array = CUES.duplicate()
+	if cues_played.is_empty() and id == &"":
+		pool.erase(&"knock")  # The opening knock is still ringing.
 	if not cues_played.is_empty():
 		pool.erase(cues_played[-1])
 	if id == &"":
@@ -536,9 +538,8 @@ func _run_cue(id: StringName) -> bool:
 		&"flicker":
 			return _flicker_nearest_light()
 		&"knock":
-			# Three slow knocks on metal, right where it is.
-			for i in 3:
-				_later(i * 0.42, func(): if figure: Sfx.sighting(&"distant_knock", _cue_pos(), -5.0, 0.8, 0.04))
+			# One recorded pattern already contains all three strikes.
+			Sfx.sighting(&"sighting_knock", _cue_pos(), 1.0, 1.02, 0.02)
 			return true
 		&"drop":
 			Sfx.sighting(&"clang", _cue_pos(), 4.0, 0.85, 0.08)

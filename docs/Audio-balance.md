@@ -16,3 +16,11 @@ RMS uses both channels in the first second of the cue, from 1.5 to 2.5 seconds. 
 ## Repeat the current mix
 
 Run `godot --headless tests/mix_probe.tscn -- probe` in an imported project. The scene writes three interleaved stereo float32 files in build and reports sample rate and dropped frames. Use the reported sample rate when importing raw audio. The baseline was rendered against 07eb262 with ordinary sound calls for Gofer effects and no duck request in the work-only pass.
+
+## Knock revision in 0.4.4
+
+The earlier broadband measurement overstated how audible the knock would be on small speakers. Its strongest frequency in the isolated pass was 27 Hz. The new pass peaks near 329 Hz. A hollow three-hit pattern sits over the higher-pitched original sound. The measurement above describes 0.4.3 only.
+
+Pipeworks uses paired metallic strikes, each panned from the valve. A custom distance curve replaces the original distance cutoff. The loss is limited to 4 dB even if the player moves away. The first strike briefly lowers competing sounds. The later pairs accelerate without repeatedly lowering the whole mix. The first and subsequent time limits remain 35 and 25 seconds.
+
+Render the sounds with Python and NumPy using tools/audio/render_knocks.py. Run tests/valve_probe.tscn to capture the warning from the entrance. The scene writes build/valve.f32 using the same stereo format as the workshop test.

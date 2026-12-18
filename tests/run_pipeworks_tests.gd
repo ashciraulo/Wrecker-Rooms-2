@@ -203,8 +203,11 @@ func test_pressure_bled() -> void:
 	rule.start_knock(v)
 	check(rule._alert.visible and rule._alert.text.contains("HOLD E"), "persistent valve instructions")
 	check(rule.active and v.knocking, "it knocks")
+	check(Sfx._live.get(&"cue.valve_knock",0) > 0, "warning starts with an immediate directional strike")
+	var initial_gap := rule._knock_t
 	check(rule.window == PressureRule.FIRST_WINDOW, "the first one gives extra time")
 	rule._process(10.0)
+	check(rule._knock_t < initial_gap, "knocks accelerate as pressure rises")
 	check(v.pressure > 0.2, "its gauge climbs (%.2f)" % v.pressure)
 	check(v.get_hold_time() > 0.5, "turning the wheel takes a hold")
 	v.interact(ws.player)

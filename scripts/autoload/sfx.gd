@@ -92,6 +92,17 @@ func sighting(id: StringName, pos: Vector3, db: float, pitch: float, jitter: flo
 	return p
 
 
+## Each double strike is panned from the actual valve. Sample the distance
+## at each strike and limit the loss across the search area to four dB.
+func valve_knock(pos: Vector3, listener: Vector3, urgency: float) -> AudioStreamPlayer3D:
+	var far := smoothstep(2.0, 34.0, pos.distance_to(listener))
+	var p := sighting(&"valve_knock", pos, -1.0 - 4.0 * far, lerpf(1.0, 1.15, urgency), .012)
+	if p:
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		p.attenuation_filter_db = 0.0
+	return p
+
+
 func gofer_sound(id: StringName, pos: Vector3, db: float, pitch: float, jitter := .08) -> void:
 	# Six or more bots often act on the same frame. Reserve room for the player's tool.
 	var trim := 6.0 if id == &"scrap_charge" else 3.0
