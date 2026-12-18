@@ -249,4 +249,6 @@ func test_scares() -> void:
 	check(h._steam_vent(), "a vent bursts")
 	check(h._valve_turns() is bool, "a valve can turn by itself")
 	check(h._renumber() is bool, "room numbers can change behind you")
+	# Allow the staggered corridor clanks to play before freeing their audio host.
+	await get_tree().create_timer(4.2).timeout
 	await _free(ws)
