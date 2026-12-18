@@ -27,6 +27,8 @@ func _run() -> void:
 		gs.reset()
 		failed_reasons.clear()
 		await call(t)
+	# Let the audio thread release the last workshop ambience streams before shutdown.
+	await get_tree().create_timer(.6).timeout
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
