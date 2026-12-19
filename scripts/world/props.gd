@@ -123,29 +123,3 @@ class QuotaBoard extends Node3D:
 
 	func interact(_player) -> void:
 		pass
-
-
-## Rob has pinned the first lead where everybody has to stop twice a day.
-class MissingNotice extends Node3D:
-	func _ready() -> void:
-		var body := Art.solid(self, Vector3.ZERO, Vector3(.62,.79,.016), Greybox.mat(Color("eee0b7"),.45))
-		body.set_meta(&"interact_target", self)
-		Art.box(self, Vector3(0,.277,.014),Vector3(.57,.154,.006),Greybox.mat(Color("82251a"),.25))
-		Greybox.label(self,"MISSING",Vector3(0,.278,.022),.0037,Color.WHITE,32,.51)
-		var ink := Color("242532")
-		Greybox.label(self,"ANA BELL",Vector3(0,.106,.019),.0031,ink,32,.53)
-		Greybox.label(self,"STAFF  •  0417",Vector3(0,.005,.019),.0021,ink,32,.5)
-		Greybox.label(self,"Last seen in the yard",Vector3(0,-.1,.019),.0018,ink,32,.54)
-		Greybox.label(self,"Rob   /   Payroll",Vector3(0,-.224,.019),.0021,Color("912c25"),32,.46)
-		for i in 6:
-			Art.box(self, Vector3(-.245+i*.098,-.372,.017),Vector3(.084,.138,.008),Greybox.mat(Color("50dffa"),.75))
-
-	func get_prompt(_player) -> String:
-		return "[E] Check Rob’s records"
-
-	func interact(_player) -> void:
-		for area in AuditorClue.RECORDS:
-			if not GameState.flags.get(AuditorClue.flag_key(area),false):
-				Records.open(get_tree(),area)
-				return
-		Records.open(get_tree(),"assembly")

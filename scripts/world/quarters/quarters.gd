@@ -13,7 +13,7 @@ extends WreckArea
 ## Past z = -36 the corridor keeps going north into fog, lockers on both sides. Walk it
 ## forwards and it never ends: past LOOP_WRAP you are carried back LOOP_SHIFT metres onto an
 ## identical stretch. Walk it backwards (facing south, moving north) and it lets you through
-## to a small room at the end, where the Auditor left a note.
+## to a small room at the end, where a root has broken through.
 ##
 ## Also: painted numbered spots on the floor for roll call (RollCallRule), a locker with
 ## "YOURS" on it, and a head-count board that always counts one more than there are bunks.
@@ -265,7 +265,7 @@ func _build_loop() -> void:
 	_wall_x(END_ROOM.y, -4.0, -CORR)
 	_wall_x(END_ROOM.y, CORR, 4.0)
 	_bunk(Vector3(-2.6, 0, -112.0), PI / 2, true)
-	AuditorClue.place(self, "quarters",
+	RootKnot.place(self, "quarters",
 		Vector3(0, 1.2, END_ROOM.x + 0.15), 0.0)
 
 

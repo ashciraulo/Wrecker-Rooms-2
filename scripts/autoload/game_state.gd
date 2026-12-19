@@ -553,7 +553,7 @@ func check_quotas() -> void:
 	for t in q.tasks:
 		if t.has("stretch") and not flags.get(_stretch_key(t), false) and get_stat(StringName(t.stat)) >= int(t.target):
 			flags[_stretch_key(t)] = true
-			Prop.event(String(t.get("stretch_event", "stretch")), false)
+			Prop.event(String(t.get("stretch_event", "stretch")))
 	for t in q.tasks:
 		if not is_task_done(t):
 			quotas_changed.emit()

@@ -187,8 +187,8 @@ func test_workshop_ambience() -> void:
 
 func test_recorded_line_lookup() -> void:
 	var v = Sfx.get_node(^"PropVoice")
-	check(v._line_keys.get(Prop.lines["first_bolt"][0], "") == "first_bolt_1", "lines map to event_n file names")
-	check(v.recorded_line(Prop.lines["first_bolt"][0]) == null, "no recordings yet, so it murmurs")
+	check(v._line_keys.get(Prop.lines["radio_rule_intro"][0], "") == "radio_rule_intro_1", "lines map to event_n file names")
+	check(v.recorded_line(Prop.lines["radio_rule_intro"][0]) == null, "no recordings yet, so it murmurs")
 
 func test_mix() -> void:
 	var saved := Sfx.get_volume(&"SFX")

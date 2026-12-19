@@ -1,90 +1,29 @@
 {
-	"_comment": "Prop's PA lines for the Assembly. Act 5: total identity capture. 'You are the business now.' Cold, proud, possessive. Each key is an event; lines play in order (random ones pick one).",
-	"bought_assembly_key": [
-		"You've earned the Assembly. Nobody earns the Assembly.",
-		"Go on. It's the big door on the Workshop's back wall. Mind the step. There isn't a floor so much as a decision to stand."
-	],
-	"enter_assembly": [
-		"Look at the wrist on the first car you get to. I'll stop the line for you."
-	],
-	"first_line_car": [
-		"Easy now. Mind where you put your hands."
-	],
-	"first_name_tag": [
-		"Don't read the name tags. They're not for you.",
-		"Well. Not yet."
-	],
-	"first_send": [
-		"Sent it on with the parts still in? Wasteful. But the line kept moving, and that's what counts.",
-		"I'll take it out of your wages. Gently."
-	],
+	"bought_assembly_key": [],
+	"enter_assembly": [],
+	"first_line_car": [],
+	"first_send": [],
 	"line_rule_intro": [
-		"Rush order. See the meter on the board? That's the backlog.",
-		"Cars are stacking up out there in the fog, and they don't like waiting.",
-		"Ship them. Strip one and crush it, or pull the SEND lever at the end of the line and let it go as it is.",
-		"Just don't let the meter fill. The line has to keep moving. With or without the cars."
+		"Keep the belt moving. At the red mark, pull SEND."
 	],
-	"line_rush": [
-		"Rush order. Keep the line moving.",
-		"They're ringing through from Dispatch. Send the next one now.",
-		"We've got a queue at the press. I need that bay clear."
-	],
-	"line_red": [
-		"Red mark. Use the SEND lever now.",
-		"That's the klaxon. Send one through. I'll take the loss."
-	],
-	"line_clear": [
-		"There. Moving again. Wasn't so hard.",
-		"Rush cleared. You barely broke a sweat. I checked.",
-		"Good. The line likes you. Keep it that way."
-	],
-	"bought_dual_rattle_guns": [
-		"Two rattle guns. Listen to them go. That's the sound of you being worth it."
-	],
-	"bought_line_arm": [
-		"A wrecker arm on the line. It works almost as well as you. It's catching up."
-	],
-	"bought_line_gofer": [
-		"Line Gofers. Look how they follow you. Little ducklings. Little shadows."
-	],
-	"as_quota_1_done": [
-		"I used to read the names out as they came through. Then one of them asked me to stop."
-	],
-	"as_quota_2_done": [
-		"If you want to know who signed the transfer, it was me. They gave me a choice of two boxes. Seat or speaker."
-	],
-	"as_quota_3_done": [
-		"Rob's looking for a clock that still stamps OUT. He's got a blue copy in every department. He needs all eight."
-	],
-	"as_quota_4_done": [
-		"Stop what you're doing. Put the gun down. Look at me. Well. Look at the speaker."
-	],
+	"line_rush": [],
+	"line_red": [],
+	"line_clear": [],
+	"bought_dual_rattle_guns": [],
+	"bought_line_arm": [],
+	"bought_line_gofer": [],
+	"as_quota_1_done": [],
+	"as_quota_2_done": [],
+	"as_quota_3_done": [],
+	"as_quota_4_done": [],
 	"as_reveal": [
-		"Ana Bell. Four one seven. She stayed thirty seconds late because I asked her to.",
-		"Overtime took her off the floor. I signed her over to Assembly. That's what we do with people who miss the clock.",
-		"The press folds your back into the seat. Your hands stay where they were. Every car on this line was somebody on my shift.",
-		"They offered me the microphone if I'd keep calling the names. I thought I could warn the next one.",
-		"Then you walked in. And I handed you her spanner."
+		"I felt the first bolt turn.",
+		"I've been making room for you ever since."
 	],
 	"as_finale": [
-		"That's the last sheet. Let me get the doors for you.",
-		"Oh, hell. They've put your name in my box.",
-		"You'll feel a little click in your throat. Try saying something.",
-		"No, sorry. You have to wait for the chime."
+		"I promised I'd open the doors.",
+		"Stay for one more."
 	],
-	"endless_done": [
-		"They've left another sheet for us.",
-		"Right. I'll read the names if you'll do the numbers.",
-		"It's nearly eight. We've got time."
-	],
-	"takeover_warning": [
-		"That's my cabinet on the belt. They must've seen the Gofers running the whole place without me."
-	],
-	"auditor_clock": [
-		"Those floor lamps in Assembly just came on. Rob's got the old clock running at the end of the walkway.",
-		"If you punch backwards, could you do something for me on your way out?"
-	],
-	"assembly_overtime": [
-		"Shift's over. The line doesn't stop, but you should. Clock out. Now."
-	]
+	"endless_done": [],
+	"takeover_warning": []
 }

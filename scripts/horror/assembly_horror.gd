@@ -3,13 +3,7 @@ extends AreaHorror
 ## The Assembly's horror: the keep-the-line-moving rule (LineRule), the reveal set piece,
 ## the Overtime's ways in, and the area's scares (only while the player is in the Assembly).
 ##
-##   from the first day here  the line stops dead and everything goes quiet; a horn in the
-##                            fog at the entry; Prop reads a roll call off the name tags
-##   after a couple of days   the wreckers stop and turn to watch you
-##   after three              the next car's tag reads YOU
-##
-## The reveal plays when the second-to-last Assembly set is done: the line stops, the light
-## goes red, and Prop says what the cars are.
+## The thing at the far end of the belt appears before the final quota.
 
 var rule: LineRule
 var assembly: Assembly
@@ -30,9 +24,9 @@ func _setup() -> void:
 		add_entry(e)
 	register(&"line_stops", _line_stops, 1.0, 1, 180.0)
 	register(&"entry_horn", _entry_horn, 0.8, 1)
-	register(&"roll_call", _roll_call, 0.6, 1, 600.0)
+	register(&"pulse", _pulse, 0.6, 1, 600.0)
 	register(&"arms_watch", _arms_watch, 1.0, 1, 300.0)
-	register(&"tag_reads_you", _tag_reads_you, 0.7, 1, 600.0)
+	register(&"bloom", _bloom, 0.7, 1, 600.0)
 	GameState.quota_set_completed.connect(_on_set_completed)
 	GameState.clocked_out.connect(func(_d, _s): _count_day())
 	_rule_sign()
@@ -77,11 +71,8 @@ func reveal() -> void:
 	GameState.flags["assembly.revealed"] = true
 	GameState.flags["said.as_quota_4_done"] = true
 	var view: EndingScreen = assembly.finale.screen
-	var subject: Car = assembly.head_car()
-	if is_instance_valid(subject) and subject.def.id != &"speaker_box":
-		assembly.finale.inspect(subject, Prop.lines["as_reveal"])
-	else:
-		view.stage(assembly.workshop,assembly,Vector3(2,3,5),Vector3(0,1,0),Prop.lines["as_reveal"])
+	assembly.source.show()
+	view.stage(assembly.workshop,assembly,Vector3(-17,5.6,2),Vector3(-41,5.6,0),Prop.lines["as_reveal"])
 	HorrorSounds.play_2d(&"dread_swell",-10)
 
 
@@ -124,18 +115,12 @@ func _entry_horn() -> bool:
 	return true
 
 
-## Prop reads the names off the tags on the line, one by one. The last one is yours.
-func _roll_call() -> bool:
-	if not _inside() or Prop.is_speaking():
+func _pulse() -> bool:
+	if not _inside():
 		return false
-	var names: Array[String] = []
-	for c in assembly.cars:
-		if c != null and is_instance_valid(c) and c.has_meta(&"name_tag"):
-			names.append(String(c.get_meta(&"name_tag")).capitalize())
-	if names.is_empty():
-		return false
-	Prop.say("Roll call. %s." % ". ".join(names))
-	Prop.say("And you. Present." if _days_here() >= 2 else "Everyone's here. Lovely.")
+	for organ in get_tree().get_nodes_in_group(&"prop_organs"):
+		organ.feed()
+	Sfx.play_3d(&"chute_swallow",player().global_position+Vector3.UP,-5,.5)
 	return true
 
 
@@ -161,9 +146,9 @@ func _arms_look(on: bool) -> void:
 			unit.create_tween().tween_property(unit, "rotation:y", atan2(-delta_pos.x, -delta_pos.z), 1.2)
 
 
-## The next car out of the fog has your name on its tag.
-func _tag_reads_you() -> bool:
+## The next car arrives with an overgrown aperture.
+func _bloom() -> bool:
 	if not _inside() or _days_here() < 3:
 		return false
-	assembly.line.set_meta(&"next_name", "YOU")
+	assembly.line.set_meta(&"bloom", true)
 	return true

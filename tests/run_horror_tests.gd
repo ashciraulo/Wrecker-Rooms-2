@@ -114,7 +114,7 @@ func test_every_scare_runs() -> void:
 	ws.player.rotation.y = 0.0  # looking towards -Z
 	bumper.global_position = Vector3(-8, 0.5, 6)
 	for id in [&"radio_skip", &"lights_stutter", &"door_bang", &"car_horn", &"footsteps_behind",
-			&"part_moved", &"prop_wrong_channel"]:
+			&"part_moved"]:
 		if id == &"car_horn":
 			# The horn only sounds from a car with no battery.
 			for p in [&"front_bumper", &"bonnet", &"battery"]:

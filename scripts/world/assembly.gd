@@ -1,6 +1,6 @@
 class_name Assembly
 extends WreckArea
-## Area 5: the Assembly. A production line in a space with no walls or ceiling, conveyors
+## Area 8: the Assembly. A production line in a space with no walls or ceiling, conveyors
 ## running into fog in every direction. Cars come down the line endlessly; the player strips
 ## them at two stations and keeps the line moving. The reveal and the endings happen here.
 ##
@@ -23,8 +23,8 @@ const ISLAND_Z := 9.0
 const FLOOR_HALF := 70.0
 const MOVE_TIME := 2.6
 const ARRIVE_TIME := 4.0
-## The Auditor's old clock shows up out here, at the end of a dim walkway, once it's time.
-const AUDITOR_CLOCK_SPOT := Vector3(-30, 0, 20)
+## The way out shows up out here, at the end of a dim walkway, once it's time.
+const EXIT_SPOT := Vector3(-30, 0, 20)
 const GLIMPSE_SPOTS := [Vector3(-30, 0, 22), Vector3(36, 0, -16), Vector3(-42, 0, -18), Vector3(8, 0, -36), Vector3(44, 0, 14)]
 ## Where the Overtime walks in from, out of the fog.
 const OVERTIME_ENTRIES := [Vector3(-40, 0, 6), Vector3(40, 0, 6), Vector3(0, 0, -30), Vector3(0, 0, 34)]
@@ -34,6 +34,7 @@ const DOOR_POS := Vector3(9.5, 0, ISLAND_Z)
 const SKY := Color(0.05, 0.05, 0.055)
 
 var line: AssemblyLine
+var source: PropBody
 var finale: Finale
 ## Kinds of special car to send down next, before any ordinary ones.
 var specials: Array[StringName] = []
@@ -90,10 +91,18 @@ func _build() -> void:
 	_build_island()
 	_build_far_lines()
 	_build_walkway()
-	AuditorClue.place(self, "assembly",
+	source = PropBody.grow(self,Vector3(-41,8,0),9.5,PI/2)
+	source.unfurl()
+	source.hide()
+	_restore_source.call_deferred()
+	RootKnot.place(self, "assembly",
 		Vector3(AssemblyLine.CRUSHER_X + 2.61, 1.3, -2.4), PI / 2)
 	finale = Finale.new(self)
 	add_child(finale)
+
+
+func _restore_source() -> void:
+	source.visible = GameState.flags.get("assembly.revealed",false) or Finale.at_final()
 
 
 func _build_floor() -> void:
@@ -138,15 +147,13 @@ func _build_island() -> void:
 	add_child(lamp)
 
 
-## Other lines out in the fog, running for ever, with cars that never stop and figures
-## standing at them who never move. Visual only; nothing out there can be reached.
+## The belt repeats out into the fog.
 func _build_far_lines() -> void:
 	var belt := Art.surface("rubber")
 	var rail := Art.surface("steel_dark")
 	var body_mats := []
 	for c in [Color(0.4, 0.4, 0.4), Color(0.3, 0.32, 0.35), Color(0.45, 0.2, 0.17), Color(0.6, 0.58, 0.52)]:
 		body_mats.append(Art.paint(c))
-	var black := Greybox.mat(Color(0.04, 0.04, 0.045), 0.0, false)
 	for z in [-26.0, -48.0, 30.0, 52.0]:
 		Art.box(self, Vector3(0, 0.25, z), Vector3(FLOOR_HALF * 2.0, 0.5, 2.8), belt)
 		Art.box(self, Vector3(0, 0.52, z - 1.45), Vector3(FLOOR_HALF * 2.0, 0.08, 0.1), rail)
@@ -164,22 +171,12 @@ func _build_far_lines() -> void:
 			Art.box(car, Vector3(0, 0.55, 0), Vector3(4.4, 0.7, 1.7), m)
 			Art.box(car, Vector3(-0.2, 1.15, 0), Vector3(2.2, 0.55, 1.5), m)
 			flow.cars.append(car)
-		# Workers who stand at the far lines. They don't move. They're always facing you.
-		for i in 3:
-			var fig := Node3D.new()
-			add_child(fig)
-			fig.position = Vector3(_rng.randf_range(-40, 40), 0, z + (2.2 if z < 0 else -2.2))
-			fig.add_to_group(&"assembly_watchers")
-			Art.box(fig, Vector3(0, 0.9, 0), Vector3(0.45, 1.0, 0.25), black)
-			Art.box(fig, Vector3(0, 1.62, 0), Vector3(0.24, 0.28, 0.22), black)
-			for sx in [-0.12, 0.12]:
-				Art.box(fig, Vector3(sx, 0.22, 0), Vector3(0.11, 0.44, 0.11), black)
 
 
-## A dim walkway of floor lamps out to where the old clock appears.
+## A dim walkway of floor lamps out to where the seam opens.
 func _build_walkway() -> void:
 	var from := Vector3(-6, 0, ISLAND_Z + 2.5)
-	var to := AUDITOR_CLOCK_SPOT
+	var to := EXIT_SPOT
 	var n := 6
 	var glow := Greybox.mat(Color(0.7, 0.85, 1.0), 1.5, false)
 	for i in n:
@@ -203,28 +200,8 @@ func _process(_delta: float) -> void:
 				continue
 			if car.def.id == &"speaker_box" and not GameState.flags.get("assembly.speaker",false):
 				GameState.flags["assembly.speaker"] = true
-				finale.inspect(car, ["Stop the belt. That's my cabinet.", "I can feel your wrench against the grille.",
-					"Take out that last coil and every speaker in this place goes quiet."],true)
+				finale.inspect(car, ["You taught them how to feed me."])
 				break
-			if car.def.id == &"speaker_box" and car.parts.size() == 1 and car.has_part(&"voice_coil") and not car.has_meta("coil_seen"):
-				car.set_meta("coil_seen",true)
-				finale.screen.stage(workshop,car,Vector3(1.95,.89,-.37),Vector3(.75,.39,0),
-					["That's my voice you're holding.", "Two screws. Then I'll never have to call another name."])
-				break
-			if car.def.id != &"speaker_box" and not GameState.flags.get("assembly.hands",false):
-				GameState.flags["assembly.hands"] = true
-				line.identify_ana(car)
-				finale.inspect(car, ["Four one seven. Ana Bell. That's her payroll number on the door.",
-					"She used to tap twice when she wanted her dad to stop the van.",
-					"See those fingers? I stood right here and watched her try."])
-				break
-	# The far watchers always face the player.
-	if player_inside and workshop.player:
-		var pp := workshop.player.global_position
-		for w in get_tree().get_nodes_in_group(&"assembly_watchers"):
-			var t := Vector3(pp.x, w.global_position.y, pp.z)
-			if t.distance_to(w.global_position) > 0.5:
-				w.look_at(t, Vector3.UP)
 
 
 func _on_player_inside(inside: bool) -> void:
@@ -238,8 +215,8 @@ func is_player_inside() -> bool:
 	return workshop != null and workshop.player != null and workshop.player_area() == area_id
 
 
-func auditor_clock_spot() -> Vector3:
-	return AUDITOR_CLOCK_SPOT
+func exit_spot() -> Vector3:
+	return EXIT_SPOT
 
 
 func glimpse_spots() -> Array[Vector3]:
@@ -309,8 +286,7 @@ func spawn_car(bay: int, kind: StringName = &"", removed: Array = [], color: Var
 	glow.omni_range = 3.1
 	glow.position = Vector3(1.52,1.9,-.71)
 	car.add_child(glow)
-	var plate := Greybox.label(car,"P R O P   /   001",Vector3(0,1.61,-.667),.004,Color("fff7ab"),36,.89)
-	plate.rotation.y = PI
+	PropBody.grow(car,Vector3(0,1.24,-.63),.46,PI)
 	car.crushed.connect(_on_car_crushed.bind(bay))
 	cars[bay] = car
 	_on_car_spawned(car, bay)
@@ -322,7 +298,7 @@ func spawn_car(bay: int, kind: StringName = &"", removed: Array = [], color: Var
 func _on_car_spawned(car: Car, _bay: int) -> void:
 	car.stripped.connect(_on_car_stripped)
 	if car.def.id != &"speaker_box":
-		line.dress_personal(car)
+		line.infest(car)
 
 
 ## Cars roll in out of the fog at the entry and slide up to their station.

@@ -89,13 +89,4 @@ func _run() -> void:
 	var car: Car = u.cars[3]
 	_view(Vector3(car.position.x + 1.8, 0.05, car.position.z - 4.0), 150.0, -22.0)
 	await _shot("old_car")
-	# The Auditor at the edge of the beam.
-	var fig := Node3D.new()
-	u.add_child(fig)
-	fig.position = Vector3(26.5, 0, -12.0)
-	fig.look_at(u.to_global(Vector3(14,0,-4)))
-	preload("res://scripts/visual/figures.gd").auditor(fig)
-	_view(Vector3(14.0, 0.05, -4.0), -70.0, -2.0)
-	await _shot("glimpse")
-	fig.queue_free()
 	get_tree().quit()

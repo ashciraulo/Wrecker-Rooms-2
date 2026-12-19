@@ -16,8 +16,6 @@ const CREDITS := [
 	"Voice of the Proprietor",
 	"The Proprietor",
 	"",
-	"In memory of everyone on the line",
-	"R.",
 	"",
 	"",
 	"Thank you for your hard work.",

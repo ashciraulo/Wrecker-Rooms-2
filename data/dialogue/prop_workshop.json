@@ -1,117 +1,44 @@
 {
-	"auditor_serial": [
-		"Rob Bell. Payroll. He's still looking for his sister.",
-		"Show him a part from here and he'll check the number. He can give you thirty seconds back. That's all."
-	],
-	"_comment": "Prop's PA lines for the Workshop. Each key is an event; lines play in order. Text only for now.",
 	"intro": [
-		"Morning. Hang on, I've got the wrong name here. You're taking Ana's place, yes?",
-		"I'm the Proprietor. Prop will do. Sorry about the roller doors. I've put another call in.",
-		"Punch in at the clock, then try that spanner on a car. Bring the parts to the Chute and I'll pay as you go."
+		"Call me Prop. The shutters are stuck.",
+		"Clock in. Bring the parts to the chute. I'll open up when the board is clear."
 	],
-	"first_bolt": [
-		"That's it. Feel it give?"
-	],
-	"first_part": [
-		"Lovely. Mind your toes."
-	],
-	"first_deposit": [
-		"There you go. Straight into your account. Ana liked to hear it land before she'd let go of the next one."
-	],
+	"first_bolt": [],
+	"first_part": [],
+	"first_deposit": [],
 	"blocked_hint": [
-		"Some parts hide behind others. Bonnet before the battery, bumper before the radiator. You'll learn."
+		"Something’s in the way. Try the part above it."
 	],
-	"first_crush": [
-		"I'll get you another. Give the dust a second to settle."
-	],
-	"first_engine": [
-		"A whole engine. For me? You shouldn't have.",
-		"You should, actually. Do that again."
-	],
-	"bought_dual_spanners": [
-		"Two hands, two bolts. Efficiency is a kind of love."
-	],
-	"bought_ratchet": [
-		"A ratchet! Now we're cooking. Don't thank me. Thank the work."
-	],
-	"bought_engine_hoist": [
-		"Engines are where the real money is. Lift with your legs."
-	],
-	"clock": [
-		"There you are. I've got you down for 7:58."
-	],
-	"idle": [
-		"You still there? I can usually tell by the sound of the spanner.",
-		"Take a minute if you need it. I'll keep an eye on the clock."
-	],
+	"first_crush": [],
+	"first_engine": [],
+	"bought_dual_spanners": [],
+	"bought_ratchet": [],
+	"bought_engine_hoist": [],
+	"clock": [],
+	"idle": [],
 	"quota_1_done": [
-		"One more thing. See that blue tab low on the back wall, by the left roller door?",
-		"That's Rob's copy. He keeps pinning them up faster than I can take them down."
+		"You finished early. I let another one in."
 	],
-	"quota_2_done": [
-		"I did say the doors would open. I thought we'd be clear by now. They've sent another sheet."
-	],
-	"quota_3_done": [
-		"You could do with a trolley. I'll put one in the catalogue. I used to get that ache across my shoulders too."
-	],
-	"quota_4_done": [
-		"They've asked how many people are working here. Do I count the Gofers? Do I count me?"
-	],
+	"quota_2_done": [],
+	"quota_3_done": [],
+	"quota_4_done": [],
 	"quota_5_done": [
-		"We're through to the Back Lot. Key's in the catalogue. Try the door behind the parts shelf.",
-		"If Rob asks, you haven't seen his sister. Saves him walking all the way out there."
+		"The Back Lot key’s in the catalogue."
 	],
-	"bought_sack_trolley": [
-		"Four hands! Well, a trolley. Close enough."
-	],
-	"bought_gofer": [
-		"Say hello to your Gofer. It doesn't need breaks. Something to aspire to."
-	],
-	"bought_gofer_speed": [
-		"Faster motors. They'll be grateful. They can't be, but they would be."
-	],
+	"bought_sack_trolley": [],
+	"bought_gofer": [],
+	"bought_gofer_speed": [],
 	"first_gofer_delivery": [
-		"See? Teamwork."
+		"There. Now you can do two at once."
 	],
-	"time_up": [
-		"That's the bell. Come back to the Workshop and punch out.",
-		"Leave the rest. Get to the clock by the board.",
-		"Clock out now. I'll deal with the paperwork."
-	],
-	"clocked_out": [
-		"There's your copy. Fold it up before the ink gets on your hands.",
-		"All square for today. Have a look at the catalogue while I do the figures.",
-		"Go on, put your feet up. I'll listen out for the doors."
-	],
-	"used_coffee": [
-		"Coffee! Fresh pot. Well, fresh enough."
-	],
-	"used_overdrive": [
-		"Overdrive. Look at them go. Little legs. Little wheels."
-	],
+	"time_up": [],
+	"clocked_out": [],
+	"used_coffee": [],
+	"used_overdrive": [],
 	"radio_rule_intro": [
-		"One house rule, since you're staying with us. Keep the radio on.",
-		"It's for morale. Mine. If it ever goes quiet, switch it back on. Quickly, please."
+		"If the radio goes quiet, switch it back on."
 	],
-	"radio_first_outage": [
-		"Oh dear. The radio. Could you get that? I don't like it quiet in here. Neither will you."
-	],
-	"radio_back": [
-		"Much better.",
-		"There we go. Nobody heard a thing.",
-		"Thank you. Let's keep it that way."
-	],
-	"overtime_first": [
-		"Clock out. Now. Overtime takes whoever's still on the sheet after the bell."
-	],
-	"wrong_channel": [
-		"Night crew, please report to the workshop. Your shift starts in five minutes.",
-		"Dispatch, have you got a passenger by the name of Bell? First name Ana.",
-		"Could somebody hold the bus? There's still one of ours inside."
-	],
-	"wrong_channel_reply": [
-		"Oh, sorry. That went out on the day speakers too. Ignore me.",
-		"Sorry, you weren't meant to hear that. I'm trying to do someone a favour.",
-		"Ah. Wrong button. I don't think they can hear me out there."
-	]
+	"radio_first_outage": [],
+	"radio_back": [],
+	"overtime_first": []
 }

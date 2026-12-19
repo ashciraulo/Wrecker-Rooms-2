@@ -212,7 +212,7 @@ func test_area_built() -> void:
 	check(u.find_children("*", "Chute", true, false).is_empty() and u.find_children("*", "TimeClock", true, false).is_empty(), "no Chute or clock down here: everything goes back to the Workshop")
 	check(u.layout.chargers.size() == UndercroftLayout.CHARGERS.size(), "the chargers are on the pillars")
 	check(u.torch != null and u.torch.beam != null, "the torch is on the player's camera")
-	check(u.get_node_or_null("AuditorClue_undercroft") is AuditorClue, "the Auditor left a time card down here")
+	check(u.get_node_or_null("Root_undercroft") is RootKnot, "root in the Deep")
 	for id in [&"gofer", &"lift_line"]:
 		check(gs.get_item(id).automation, "%s counts as automation" % id)
 	await _free(ws)

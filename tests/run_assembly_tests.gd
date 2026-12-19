@@ -96,7 +96,7 @@ func _rule_free(objs: Array) -> void:
 
 func test_scripts_load() -> void:
 	for p in ["res://scripts/world/assembly.gd", "res://scripts/world/assembly_line.gd",
-			"res://scripts/world/finale.gd", "res://scripts/world/auditor_clue.gd", "res://scripts/ui/ending_screen.gd",
+			"res://scripts/world/finale.gd", "res://scripts/world/root_knot.gd", "res://scripts/ui/ending_screen.gd",
 			"res://scripts/horror/line_rule.gd", "res://scripts/horror/assembly_horror.gd"]:
 		var s: Script = load(p)
 		check(s != null and s.can_instantiate(), "%s compiles" % p)
@@ -263,8 +263,6 @@ func _free(ws: Node) -> void:
 	GameState.shift_active = false
 	for p in get_tree().get_nodes_in_group(&"loose_parts"):
 		p.remove_from_group(&"loose_parts")
-	for n in get_tree().get_nodes_in_group(&"clue_note"):
-		n.queue_free()
 	ws.queue_free()
 	await get_tree().process_frame
 	while GameState.quota_sets.size() > 0 and GameState.quota_sets[-1].get("endless", false):
@@ -302,11 +300,10 @@ func test_area_built() -> void:
 	check(Workshop.area_id_at(a.global_position) == &"assembly", "it's out in the Assembly's spot")
 	check(a.cars.size() == 2 and a.cars.all(func(c): return c is Car), "a car at each of the two stations")
 	check(a.cars.all(func(c): return c.def.id in [&"line_saloon", &"line_ute"]), "line cars only")
-	check(a.cars.all(func(c): return c.has_meta(&"name_tag") and c.get_node_or_null("Personal") != null), "every car has a name tag and a lanyard")
+	check(a.cars.all(func(c): return c.get_node_or_null("Prop") is PropBody), "every car has a living aperture")
 	check(a.find_children("*", "Chute", true, false).is_empty() and a.find_children("*", "TimeClock", true, false).is_empty(), "no Chute or clock on the island: everything goes back to the Workshop")
 	check(a.finale != null and a.finale.screen != null, "the endings are set up")
-	check(get_tree().get_nodes_in_group(&"auditor_clues").size() >= 3, "time cards in the Workshop, the Back Lot and the Assembly")
-	check(get_tree().get_nodes_in_group(&"auditor_clues").size() >= 4, "the Wash Bay has its time card too")
+	check(get_tree().get_nodes_in_group(&"roots").size() == 8, "one attachment in each area")
 	var h := ws.get_node_or_null("AssemblyHorror") as AssemblyHorror
 	check(h != null and h.rule != null, "the Assembly's horror and its rule are set up")
 	check(get_tree().get_nodes_in_group(&"overtime_entries").filter(func(m): return a.is_ancestor_of(m)).size() == 4, "four Overtime entries")
@@ -431,7 +428,7 @@ func test_save_roundtrip() -> void:
 	a2.cars.fill(null)
 	a2.restore(d.assembly)
 	check(a2.cars[1].def.id == kind and not a2.cars[1].has_part(&"wheel_fl"), "the car at station 2 comes back as it was")
-	check(a2.cars[1].has_meta(&"name_tag"), "with its name tag")
+	check(a2.cars[1].has_node("Prop"), "with its aperture")
 	await _free(ws2)
 
 
@@ -484,12 +481,12 @@ func test_scares_run() -> void:
 	await _go_in(ws)
 	GameState.start_shift()
 	ws.player.rotation.y = PI / 2  # looking towards -X, down the line into the fog
-	for id in [&"line_stops", &"entry_horn", &"roll_call", &"arms_watch", &"tag_reads_you"]:
+	for id in [&"line_stops", &"entry_horn", &"pulse", &"arms_watch", &"bloom"]:
 		check(h.director.play(id), "%s runs in the Assembly" % id)
 	await _wait(0.3)
 	a.send()
 	await _wait(Assembly.ARRIVE_TIME + 1.5)
-	check(a.cars.any(func(c): return c is Car and is_instance_valid(c) and c.get_meta(&"name_tag", "") == "YOU"), "a car came in with YOU on its tag")
+	check(a.cars.any(func(c): return c is Car and is_instance_valid(c) and c.has_node("Prop") and c.get_node("Prop").is_in_group("bloom")), "the next aperture has grown")
 	ws.player.global_position = Vector3(0, 0.05, 5)
 	ws.sync_areas()
 	check(not h.director.play(&"line_stops"), "Assembly scares don't play in the Workshop")
@@ -548,17 +545,18 @@ func test_clock_out_ending() -> void:
 	var ws := await _workshop()
 	var a := _asm(ws)
 	GameState.quota_index = Finale.final_index()
+	GameState.quota_set_completed.emit(0)
 	a.finale._check_unlocks()
-	check(a.finale.auditor_clock == null, "no old clock without the time cards")
-	for c in get_tree().get_nodes_in_group(&"auditor_clues"):
+	check(a.finale.exit_seam == null,"sealed until all roots cut")
+	for c in get_tree().get_nodes_in_group(&"roots"):
 		c.interact(ws.player)
-		get_tree().root.get_node("NoteReader").dismiss()
-	check(GameState.get_stat(&"clues_found") == a.finale.clue_areas().size(), "each card counts once")
-	check(a.finale.all_clues_found(), "all the cards are read")
+		c.interact(ws.player)
+	check(GameState.get_stat(&"roots_cut") == 8,"each cut counts once")
+	check(a.finale.all_roots_cut(),"every room disconnected")
 	a.finale._check_unlocks()
-	check(a.finale.auditor_clock != null, "the old clock appears at the end of the walkway")
-	check(a.finale.auditor_clock.get_hold_time() >= 2.0, "punching it backwards needs a long hold")
-	a.finale.auditor_clock.interact(ws.player)
+	check(a.finale.exit_seam != null,"exit at end of walkway")
+	check(a.finale.exit_seam.get_hold_time() >= 2.0, "escape needs a long hold")
+	a.finale.exit_seam.interact(ws.player)
 	await _wait(0.2)
 	check(Finale.ending_seen(&"clock_out") and a.finale.screen.is_showing, "Clock Out plays")
 	check(not ws.player.input_enabled, "the player waits for the ending")

@@ -51,7 +51,6 @@ var areas: Array[WreckArea] = []
 var passages: Dictionary = {}
 ## Gofer routing between areas.
 var gofer_net: GoferNet
-var _idle_cooldown := 0.0
 var _fade: ColorRect
 ## Sky/fog/grade per area, blended down the hallways.
 var looks: AreaLooks
@@ -132,7 +131,6 @@ func _ready() -> void:
 		GameState.save_game(save_path)  # day 1, before the first shift: what a failure reloads
 	sync_gofers()
 	GameState.shift_started.connect(_on_shift_started)
-	GameState.clocked_out.connect(_on_clocked_out)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Compile every area's shaders now, behind a loading screen, rather than the first time
@@ -169,24 +167,8 @@ func _on_player_moved_area(_was: StringName, now: StringName) -> void:
 			Prop.event(a.arrive_event)
 
 
-func _process(delta: float) -> void:
-	# Prop checks in if you stand around.
-	_idle_cooldown -= delta
-	if _idle_cooldown <= 0.0 and GameState.shift_active and GameState.play_time - player.last_work_time > 90.0 and not Prop.is_speaking():
-		var local_line: String = {&"wash_bay":"wash_idle", &"back_lot":"yard_idle"}.get(player_area(),"idle")
-		if player.velocity.length() < .1 and player.held.is_empty() and Prop.event_random(local_line):
-			_idle_cooldown = 150.0
-
-
 func _on_shift_started(_day: int) -> void:
 	player.last_work_time = GameState.play_time
-	if not Prop.is_speaking():
-		Prop.event("clock", false)
-
-
-func _on_clocked_out(_day: int, _summary: Dictionary) -> void:
-	if not Prop.is_speaking():
-		Prop.event_random("clocked_out")
 
 
 # --- Cars -------------------------------------------------------------------------
@@ -796,11 +778,6 @@ func _build_props() -> void:
 	add_child(clock)
 	clock.position = Vector3(1.8, 1.45, D - 0.02)
 	clock.rotation.y = PI
-	var notice := WorkshopProps.MissingNotice.new()
-	notice.name = "MissingNotice"
-	clock.add_child(notice)
-	notice.position = Vector3(.69,.12,.045)
-	notice.rotation.z = -.045
 	var rack := Art.paint(Color(0.55, 0.5, 0.38), "painted_metal", 4.0)
 	Art.box(self, Vector3(2.4, 1.3, D - 0.05), Vector3(0.35, 0.8, 0.06), rack)
 	for i in 5:
@@ -880,8 +857,7 @@ func _build_props() -> void:
 		Art.cylinder(drum, Vector3(0, y, 0), 0.315, 0.04, drum_paint, 12)
 	# A rolling tool chest against the right wall.
 	_tool_chest(Vector3(W - 0.4, 0, -2.6))
-	# The Auditor's first time card, low on the back wall by the left roller door.
-	AuditorClue.place(self, "workshop",
+	RootKnot.place(self, "workshop",
 		Vector3(-8.3, 0.45, -D + 0.01), 0.0)
 
 

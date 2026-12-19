@@ -8,7 +8,7 @@ extends Node
 ## Recorded lines take over automatically: put them at
 ##   res://assets/audio/voice/lines/<event>_<n>.ogg   (or .wav)
 ## where <event> is the key in data/dialogue/*.json and <n> counts that event's lines
-## from 1. For example intro_1.ogg is "Morning. Hang on, I've got the wrong name here..."
+## from 1. For example intro_1.ogg is "Call me Prop. The shutters are stuck."
 
 const LINES_DIR := "res://assets/audio/voice/lines/"
 const SYLLABLE_GAP := 0.135
@@ -98,7 +98,11 @@ func _process(delta: float) -> void:
 	_clock += delta
 	while not _schedule.is_empty() and _schedule[0][0] <= _clock:
 		var s: Array = _schedule.pop_front()
-		Sfx.play_2d(&"prop_syllable", s[2], s[1])
+		# The PA slows down as more of the same body is exposed.
+		var depth := clampf(float(GameState.quota_index)/maxi(1,GameState.quota_sets.size()-1),0,1)
+		if GameState.flags.get("assembly.revealed",false):
+			depth = 1.0
+		Sfx.play_2d(&"prop_syllable", s[2], s[1] * (1.0-.38*depth))
 
 
 ## Turns a line of text into syllable times, pitches and volumes. Static so tests can call it.

@@ -1,93 +1,29 @@
 {
-	"_comment": "Prop's PA lines for the Wash Bay. Act 3: 'Don't listen to the others.' Isolation, rewriting history. Each key is an event; lines play in order.",
-	"bought_wash_bay_key": [
-		"The Wash Bay! I've had it cleaned. Well. It cleans itself.",
-		"The door's on the Workshop's front wall. Mind the floor. And the lanes. I'll explain the lanes."
-	],
-	"enter_wash_bay": [
-		"All that water and the rust still wins. Get the angle grinder out of the catalogue.",
-		"Those blue tabs on the cars again. I asked them to clear out the lockers too."
-	],
+	"bought_wash_bay_key": [],
+	"enter_wash_bay": [],
 	"rust_hint": [
-		"That one's rusted solid. Spanners won't touch it. The angle grinder will."
+		"Use the grinder on the rust."
 	],
-	"bought_angle_grinder": [
-		"Sparks! Lovely. Don't look directly at them. Look at the quota."
-	],
-	"bought_rattle_gun": [
-		"A rattle gun. Hold the trigger and it does the rest. Like you, really."
-	],
-	"bought_wash_arm": [
-		"Your first arm. It doesn't get tired. It doesn't take breaks. It doesn't write notes.",
-		"Make it feel welcome."
-	],
-	"bought_wash_gofer": [
-		"A Wash Bay Gofer. It's been fitted with little rubber tyres. For the wet."
-	],
-	"bought_wash_feeder": [
-		"The lanes will refill faster now. They always do, in the end."
-	],
-	"bought_arm_speed": [
-		"Quicker servos. Listen to them go. That's the sound of nobody needing a break."
-	],
-	"wash_first_cat": [
-		"Still a little silver loaf in there, under all that rust. Good find."
-	],
+	"bought_angle_grinder": [],
+	"bought_rattle_gun": [],
+	"bought_wash_arm": [],
+	"bought_wash_gofer": [],
+	"bought_wash_feeder": [],
+	"bought_arm_speed": [],
+	"wash_first_cat": [],
 	"wash_rule_intro": [
-		"Hear the bells? That's a wash cycle. The amber lights show you which lane.",
-		"Step out of that lane, please. The walkways are dry. The lanes are not.",
-		"The brushes are very thorough. They don't stop for anything. I'd move now."
+		"Out of the flashing lane. Get onto the walkway."
 	],
-	"wash_warn": [
-		"Bells. Out of the lane, please.",
-		"Cycle starting. Walkways only.",
-		"Amber means move. You know this."
-	],
-	"wash_clear": [
-		"All clean. Back you go.",
-		"There. Sparkling.",
-		"Cycle done. Nobody went through. Lovely."
-	],
-	"first_note": [
-		"Oh. You got to that one before I did. Can I have a minute with it?"
-	],
-	"third_note": [
-		"You kept the originals? I thought the ink went through both sheets."
-	],
-	"note_read": [
-		"If it's addressed to Rob I can pass it on.",
-		"Would you mind folding that back the way it was?",
-		"I recognise the writing."
-	],
-	"note_corrected": [
-		"That's the copy I sent upstairs.",
-		"You'll find that one's a little easier on the family.",
-		"I left the signature off. It didn't look right."
-	],
-	"wash_idle": [
-		"You've gone quiet. Can you still hear me over the pumps?",
-		"Mind your footing if you're taking a break. The drains back up."
-	],
-	"wash_quota_1_done": [
-		"We used to pin messages up by the lockers. Lift home, spare boots, that sort of thing. Then the names started coming down."
-	],
-	"wash_quota_2_done": [
-		"I said I'd tell Rob when Ana got home. He rings every night just in case I've forgotten."
-	],
-	"wash_quota_3_done": [
-		"I tried sending him a note in her name once. He rang back before I'd even put the pen down."
-	],
-	"wash_quota_4_done": [
-		"I know how that sounds. You should hear him on the phone at two in the morning."
-	],
+	"wash_warn": [],
+	"wash_clear": [],
+	"wash_idle": [],
+	"wash_quota_1_done": [],
+	"wash_quota_2_done": [],
+	"wash_quota_3_done": [],
+	"wash_quota_4_done": [],
 	"wash_quota_5_done": [
-		"Staff Quarters key's ready. Front wall of the Workshop, beside the Wash Bay.",
-		"If the lockers start repeating, try walking backwards. It's how Rob gets to sleep."
+		"The Staff Quarters are ready. You can sleep here."
 	],
-	"wash_stretch_1": [
-		"Wonderful. I've moved it. The old number was a typo."
-	],
-	"wash_stretch_2": [
-		"That's the number. Well. That was the number. Here's the number."
-	]
+	"wash_stretch_1": [],
+	"wash_stretch_2": []
 }

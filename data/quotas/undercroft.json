@@ -6,7 +6,7 @@
 			"done_event": "uc_quota_1_done",
 			"tasks": [
 				{"stat": "owned.undercroft_key", "target": 1, "label": "Open the Undercroft"},
-				{"stat": "under.belongings", "target": 1, "label": "Clear out someone's things"},
+				{"stat": "under.belongings", "target": 1, "label": "Clear out a box"},
 				{"stat": "under_earned", "target": 200000, "label": "Earn ${target} in the Undercroft"}
 			]
 		},
@@ -45,7 +45,7 @@
 			"done_event": "uc_quota_5_done",
 			"tasks": [
 				{"stat": "under_crushed", "target": 26, "label": "Crush 26 cars in the Undercroft"},
-				{"stat": "under.belongings", "target": 26, "label": "Clear out 26 people's things"},
+				{"stat": "under.belongings", "target": 26, "label": "Clear out 26 boxes"},
 				{"stat": "under_earned", "target": 1350000, "stretch": 1500000, "stretch_event": "uc_stretch_2", "label": "Earn ${target} in the Undercroft"}
 			]
 		}

@@ -15,10 +15,6 @@ const BELT_HALF_W := 1.35
 const STATIONS := [Vector3(15, 0, 0), Vector3(5, 0, 0)]
 const CAR_COLORS := [Color(0.5, 0.5, 0.48), Color(0.3, 0.32, 0.35), Color(0.45, 0.2, 0.17), Color(0.62, 0.6, 0.55),
 	Color(0.24, 0.3, 0.26), Color(0.4, 0.36, 0.3)]
-## First names for the tags on the steering wheels. Prop says not to read them.
-const NAMES := ["DAVE", "MARIA", "T. NGUYEN", "SHAZ", "BRIAN", "KEV", "MARIA S.", "WES", "PRIYA", "COL", "JO", "MICK",
-	"LEANNE", "SAM", "WAYNE", "DEB", "TOMAS", "BEV", "NEW STARTER"]
-
 ## The Assembly; the SEND lever calls area.send().
 var area: Node3D
 var rush := false
@@ -50,83 +46,20 @@ func _process(delta: float) -> void:
 		_belt_mat.set_shader_parameter("uv_offset", Vector2(-_belt_scroll, 0))
 
 
-# --- Human details -------------------------------------------------------------------------
-# Every line car was somebody's: a name tag on the wheel, a lanyard on the mirror, a mug in
-# the door pocket. Decoration only; none of it comes off.
-
-func dress_personal(car: Car) -> void:
+# The same aperture that swallows parts in the Workshop grows through the glass.
+func infest(car: Car) -> void:
 	var b: Dictionary = car.def.body
 	if b.is_empty():
 		return
-	var cf: float = b.cabin_front
-	var by: float = b.belt_y
-	var ry: float = b.roof_y
-	var name_text: String = NAMES[_rng.randi() % NAMES.size()]
-	if GameState.flags.get("assembly.revealed", false) and _rng.randf() < 0.15:
-		name_text = "YOU"
-	if has_meta(&"next_name"):
-		name_text = String(get_meta(&"next_name"))
-		remove_meta(&"next_name")
-	var deco := Node3D.new()
-	deco.name = "Personal"
-	car.add_child(deco)
-	# Steering wheel with a name tag clipped to it.
-	Art.cylinder(deco, Vector3(cf - 0.32, by + 0.02, -0.38), 0.17, 0.03, Art.surface("plastic_dark"), 12, Vector3(0, 0, PI / 2 - 0.4))
-	Art.box(deco, Vector3(cf - 0.34, by - 0.1, -0.38), Vector3(0.01, 0.06, 0.12), Greybox.mat(Color(0.9, 0.9, 0.86), 0.0, false))
-	var tag := Greybox.label(deco, name_text, Vector3(cf - 0.348, by - 0.1, -0.38), 0.0022, Color(0.1, 0.1, 0.4), 32, 0.11)
-	tag.name = "SteeringTag"
-	tag.rotation.y = -PI / 2
-	# Lanyard hanging from the mirror: the same blue one the player's card hangs from.
-	var blue := Greybox.mat(Color(0.12, 0.25, 0.6), 0.0, false)
-	Art.box(deco, Vector3(cf - 0.3, ry - 0.2, 0.0), Vector3(0.01, 0.3, 0.02), blue)
-	Art.box(deco, Vector3(cf - 0.3, ry - 0.38, 0.0), Vector3(0.01, 0.07, 0.05), Greybox.mat(Color(0.95, 0.95, 0.92), 0.0, false))
-	# A mug on the dash, still warm-looking.
-	var mug := Art.cylinder(deco, Vector3(cf - 0.2, by + 0.05, 0.4), 0.04, 0.09, Greybox.mat([Color(0.7, 0.2, 0.2), Color(0.9, 0.9, 0.85), Color(0.2, 0.4, 0.6)][_rng.randi() % 3]), 8)
-	mug.name = "Mug"
-	car.set_meta(&"name_tag", name_text)
-	# A worker fused into the upholstery. The hand and its clock tag reach
-	# over the window sill, outside the opaque glass even on intact cars.
-	var cuff := Greybox.mat(Color("ffc453"),.88)
-	var x := cf - .62
-	var z := -float(b.width)*.5
-	var seat := Node3D.new()
-	deco.add_child(seat)
-	seat.position = Vector3(x,by,z)
-	seat.add_child(preload("res://assets/models/seat.glb").instantiate())
-	var hand := preload("res://assets/models/worker.glb").instantiate() as Node3D
-	seat.add_child(hand)
-	hand.position = Vector3(.04,0,0)
-	Art.box(deco,Vector3(x+.27,by-.084,z-.068),Vector3(.258,.142,.012),cuff)
-	var badge := Greybox.label(deco,name_text,Vector3(x+.27,by-.084,z-.078),.0025,Color.BLACK,32,.231)
-	badge.name = "WristTag"
-	badge.rotation.y = PI
-	var inside := OmniLight3D.new()
-	inside.position = Vector3(.36,.18,.45)
-	inside.omni_range = 1.1
-	inside.light_energy = .76
-	inside.light_color = Color("f9bc85")
-	seat.add_child(inside)
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(x+.31,by+.49,z-.59)
-	lamp.omni_range = 2.5
-	lamp.light_energy = .48
-	lamp.light_color = Color("ffdfad")
-	deco.add_child(lamp)
-
-
-# --- Rush --------------------------------------------------------------------------------
-
-## Identify the first car the player actually sees, even if the fleet
-## has already sent the original delivery through the crusher.
-func identify_ana(car: Car) -> void:
-	var personal := car.get_node("Personal")
-	car.set_meta(&"name_tag", "ANA BELL")
-	personal.get_node("SteeringTag").text = "ANA"
-	var badge := personal.get_node("WristTag") as FitLabel3D
-	badge.text = "ANA 0417"
-	badge.refit() # The cutscene pauses processing on this same frame.
-	personal.get_node("SteeringTag").refit()
-	personal.get_node("Mug").material_override = Greybox.mat(Color("ba2318"), .32)
+	var pos := Vector3(float(b.cabin_front)-.57,float(b.belt_y)+.14,-float(b.width)*.5-.035)
+	var eye := PropBody.grow(car,pos,_rng.randf_range(.26,.38),PI)
+	eye.rotate_object_local(Vector3.BACK,_rng.randf_range(-.6,.6))
+	eye.eye.visible = _rng.randf() < .35
+	if has_meta(&"bloom"):
+		remove_meta(&"bloom")
+		eye.eye.show()
+		eye.scale *= 1.6
+		eye.add_to_group(&"bloom")
 
 
 func set_rush(on: bool) -> void:

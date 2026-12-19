@@ -36,34 +36,8 @@ func run():
 	var ot := OvertimeFigure.new()
 	ws.add_child(ot)
 	ot.appear(Vector3(-1.1,0,2),ws.player.global_position)
-	var fig := Node3D.new()
-	ws.add_child(fig)
-	fig.position = Vector3(1.1,0,2)
-	fig.look_at(ws.player.global_position)
-	preload("res://scripts/visual/figures.gd").auditor(fig)
-	ws.player.camera.rotation.x = -.12
-	await get_tree().create_timer(.8).timeout
-	await shot("visitors")
+	await shot("overtime")
 	ot.queue_free()
-	fig.queue_free()
-	await get_tree().physics_frame
-	ws.player.global_position = a.to_global(Vector3(18,.05,19))
-	ws.player.camera.rotation.x = 0
-	ws.sync_areas()
-	await get_tree().create_timer(.3).timeout
-	var horror := ws.get_node("Horror") as WorkshopHorror
-	Prop.clear()
-	var evidence := Part.create(car.def.get_part(&"engine"),Color.GRAY,car.def.id)
-	evidence.set_meta(&"area",&"assembly")
-	GameState.owned[&"engine_hoist"] = 1
-	a.add_child(evidence)
-	evidence.make_loose()
-	ws.player.pick_up(evidence)
-	if horror._audit():
-		await get_tree().create_timer(2.6).timeout
-		print("Auditor introduced ",GameState.flags.get("said.auditor_serial",false))
-		await shot("auditor-visit")
-	ws.player.drop_one(false)
 	if "--cast" in OS.get_cmdline_user_args():
 		ws.queue_free()
 		await get_tree().create_timer(2.5).timeout

@@ -7,7 +7,7 @@ extends Node3D
 ## Ambient scares escalate by day. Day 1 is nearly normal; the oddities pile up after.
 ##   day 1+  radio skip, lights stutter, a bang on a roller door
 ##   day 2+  a car horn from a stripped car, footsteps behind you, a part moved while you
-##           weren't looking, the Gofers stop and watch you, a PA line meant for someone else
+##           weren't looking, the Gofers stop and watch you
 ##   day 3+  the wall clock moves off 7:58, someone standing outside a high window
 ##
 ## The Overtime is seen on the floor too, from day 2, but never touches anyone during a
@@ -48,7 +48,6 @@ var lurker: OvertimeLurker
 var sighting_due := INF
 var sightings_this_shift := 0
 var _shift_clock := 0.0
-var _audit_due := INF
 var _rng := RandomNumberGenerator.new()
 
 
@@ -109,12 +108,6 @@ func _process(delta: float) -> void:
 	if not GameState.shift_active or director == null or director.is_quiet():
 		return
 	_shift_clock += delta
-	if director.auto_scares and _shift_clock >= _audit_due and not Prop.is_speaking():
-		_audit_due = _shift_clock + 1.25
-		if _audit():
-			_audit_due = INF
-			director.tension = 0
-			return
 	if _shift_clock < sighting_due:
 		return
 	if sightings_this_shift > 0:
@@ -139,34 +132,7 @@ func play_sighting() -> bool:
 	return false
 
 
-# One visit at most every other shift, only when carrying evidence for
-# a missing card. A failed search for a clear aisle costs no encounter.
-func _audit() -> bool:
-	var p: Player = workshop.player
-	if GameState.day < 2 or not p.input_enabled or p.held.is_empty() or GameState.shift_time_left < 55 or director.is_quiet():
-		return false
-	if GameState.day - int(GameState.flags.get("audit.day",-2)) < 2:
-		return false
-	var zone: StringName = workshop.player_area()
-	for clue: AuditorClue in get_tree().get_nodes_in_group("auditor_clues"):
-		if StringName(clue.area) != zone or clue.is_found():
-			continue
-		if not p.held.any(func(part): return part.get_meta(&"area",&"workshop") == zone and part.def.category != &"prop"):
-			return false
-		var at = ScareSpot.near_view(p,zone,6.5,12,.75,.966,_rng)
-		if at == null:
-			return false
-		var visit := preload("res://scripts/horror/auditor.gd").new()
-		visit.name = "Auditor"
-		workshop.add_child(visit)
-		visit.setup(p,clue,at,director)
-		GameState.flags["audit.day"] = GameState.day
-		return true
-	return false
-
-
 func _on_shift_started(day: int) -> void:
-	_audit_due = _rng.randf_range(42,75) if day >= 2 else INF
 	sightings_this_shift = 0
 	_shift_clock = 0.0
 	sighting_due = INF
@@ -229,7 +195,6 @@ func _register_events() -> void:
 	director.register_event(&"footsteps_behind", _footsteps_behind, 1.0, 2)
 	director.register_event(&"part_moved", _part_moved, 0.8, 2)
 	director.register_event(&"gofers_watch", _gofers_watch, 0.8, 2)
-	director.register_event(&"prop_wrong_channel", _prop_wrong_channel, 0.6, 2, 600.0)
 	director.register_event(&"wall_clock", _wall_clock, 0.6, 3, 400.0)
 	director.register_event(&"window_glimpse", _window_glimpse, 0.7, 3, 300.0)
 	director.register_event(&"overtime_peek", func(): return _lurk(OvertimeLurker.Mode.PEEK), 1.6, 2, 90.0)
@@ -364,12 +329,6 @@ func _gofers_watch() -> bool:
 			if is_instance_valid(g):
 				g.set_physics_process(true))
 	return true
-
-
-func _prop_wrong_channel() -> bool:
-	if Prop.is_speaking():
-		return false
-	return Prop.event_random("wrong_channel")
 
 
 func _wall_clock() -> bool:

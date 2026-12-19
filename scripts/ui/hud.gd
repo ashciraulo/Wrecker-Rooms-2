@@ -23,7 +23,6 @@ var shop_tab_buttons := {}
 ## Open catalogue tab (Catalogue.TABS) and whether maxed items are listed.
 var shop_tab: StringName = &"items"
 var shop_show_owned := false
-var tracked := ""
 var pause: PanelContainer
 var shift_label: Label
 var boosts: Control
@@ -90,12 +89,6 @@ func _ready() -> void:
 
 	_build_shop(root)
 	_build_pause(root)
-	var marker := preload("res://scripts/ui/paper_marker.gd").new()
-	marker.hud = self
-	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	marker.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(marker)
-
 	GameState.cash_changed.connect(func(_c, d): if d > 0: Sfx.play_2d(&"cash_tick", -16.0))
 	GameState.quotas_changed.connect(_refresh_quota)
 	GameState.stats_changed.connect(_refresh_quota)
@@ -550,18 +543,7 @@ func _build_pause(root: Control) -> void:
 				b.text = "Quit (lose current shift)" if GameState.shift_active else "Save & quit")
 		b.custom_minimum_size = Vector2(0, 26)
 		b.pressed.connect(entry[1])
-		if b.text == "Controls":
-			var row := HBoxContainer.new()
-			v.add_child(row)
-			row.add_child(b)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var records := Button.new()
-			records.text = "Records"
-			records.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			records.pressed.connect(_records)
-			row.add_child(records)
-		else:
-			v.add_child(b)
+		v.add_child(b)
 
 
 	controls = VBoxContainer.new()
@@ -584,18 +566,13 @@ func _build_pause(root: Control) -> void:
 	controls.hide()
 
 
-func _records() -> void:
-	var world := get_parent() as Workshop
-	Records.open(get_tree(), String(world.player_area()))
-
-
 func _show_controls(on: bool) -> void:
 	settings.visible = not on
 	controls.visible = on
 	if on:
 		controls.get_child(-1).grab_focus()
 	elif pause.visible:
-		settings.get_child(-3).get_child(0).grab_focus()
+		settings.get_child(-3).grab_focus()
 
 
 func toggle_pause() -> void:

@@ -1,47 +1,19 @@
 {
-	"_comment": "Prop's PA lines for the Pipeworks. Act 7: 'That never happened.' Gaslighting. Prop is calm, patient, a little hurt that you'd suggest otherwise. Each key is an event; lines play in order.",
-	"bought_pipeworks_key": [
-		"The Pipeworks. The building's insides. Somebody has to look after them, and you're so good at looking after things.",
-		"Door on the right wall. It's always been there. You walked past it every day."
-	],
-	"enter_pipeworks": [
-		"If you hear two knocks, follow them to the red wheel. Bleed the valve straight away.",
-		"I know what Rob says. You still have to do it."
-	],
+	"bought_pipeworks_key": [],
+	"enter_pipeworks": [],
 	"pressure_rule_intro": [
-		"Hear that double knock? Follow it to the red wheel. Hold it until the pressure drops."
+		"Follow the knocking. Hold the red valve until the pressure drops."
 	],
-	"pressure_bled": [
-		"That's got it. Pressure's coming down.",
-		"Thanks. I'll put that down as routine maintenance.",
-		"There. Nice and quiet again."
-	],
-	"long_way_denial": [
-		"Still walking? I just checked the plans. That hall's sixty metres.",
-		"You passed that light already? Must be two with the same number."
-	],
-	"bought_air_lines": [
-		"Air lines. Every tool you own, a little faster. You'll barely feel your hands."
-	],
-	"bought_service_rails": [
-		"Greased rails. The cars come down quicker now. They always came down this quick."
-	],
-	"pipe_quota_1_done": [
-		"Two taps on the cab. That was their signal to stop when they were kids. He must've told me a hundred times."
-	],
-	"pipe_stretch_1": [
-		"That's not a change, that's what we agreed. Read it again. As agreed."
-	],
-	"pipe_quota_2_done": [
-		"They asked me to sign off on the noise. I wrote down water hammer. You can put that on a form."
-	],
-	"pipe_quota_3_done": [
-		"I can still hear it with the pumps off."
-	],
-	"pipe_stretch_2": [
-		"Eighteen. It was always eighteen. Look, it's written down."
-	],
+	"pressure_bled": [],
+	"long_way_denial": [],
+	"bought_air_lines": [],
+	"bought_service_rails": [],
+	"pipe_quota_1_done": [],
+	"pipe_stretch_1": [],
+	"pipe_quota_2_done": [],
+	"pipe_quota_3_done": [],
+	"pipe_stretch_2": [],
 	"pipe_quota_4_done": [
-		"The Assembly key is in the catalogue. Before you go in, there's something I should have told you about Ana."
+		"Come through to Assembly. I want to see you."
 	]
 }

@@ -11,7 +11,6 @@ extends WreckArea
 ##     the player finds it and turns it.
 ##   - the long way: a corridor off the north wall to a boiler room. Every time you go in
 ##     it is LONG_STEP metres longer than last time (it carries you back on itself), and
-##     Prop says it has always been that length.
 ##   - room numbers on the junctions that don't follow, and change between shifts; a shift
 ##     log by the entrance that rewrites itself.
 
@@ -275,7 +274,7 @@ func _build_long_way() -> void:
 	Art.box(self, rc + Vector3(0, HEIGHT + 0.1, 0), Vector3(8.0, 0.2, 8.0), _mat("ceiling"))
 	Art.cylinder(self, rc + Vector3(0, 1.4, -1.6), 1.3, 2.8, _mat("boiler"), 14)
 	_bulb(rc + Vector3(2.0, HEIGHT - 0.3, 2.0))
-	AuditorClue.place(self, "pipeworks",
+	RootKnot.place(self, "pipeworks",
 		rc + Vector3(3.95, 1.3, 0.0), -PI / 2)
 
 

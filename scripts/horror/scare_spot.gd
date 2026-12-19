@@ -1,9 +1,6 @@
 class_name ScareSpot
 extends RefCounted
-## Finds a spot for a sighting near the player, at the edge of their view, instead of a
-## hand-placed spot at the far end of a big room (Ash's playtest, 2026-12-17: in the big
-## areas the Auditor was lurking where nobody had any reason to look). The spot is in the
-## given area, on its floor, with room to stand, and in plain sight from the player's eyes.
+## Sightings need a clear line of sight and room to stand.
 
 
 ## A floor point (world) `min_d`..`max_d` metres from the player, off to the side of where

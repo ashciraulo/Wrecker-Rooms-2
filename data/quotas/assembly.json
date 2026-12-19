@@ -16,7 +16,7 @@
 			"tasks": [
 				{"stat": "owned.dual_rattle_guns", "target": 1, "label": "Buy the dual rattle guns"},
 				{"stat": "sockets", "target": 3, "label": "Fit 3 Gofers in Fleet"},
-				{"stat": "line.seats", "target": 8, "label": "Deliver 8 seats. Don't look at them."},
+				{"stat": "line.seats", "target": 8, "label": "Deliver 8 seats"},
 				{"stat": "line_earned", "target": 3500000, "label": "Earn ${target} on the line"}
 			]
 		},

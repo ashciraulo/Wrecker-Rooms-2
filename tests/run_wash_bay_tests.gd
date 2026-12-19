@@ -289,29 +289,10 @@ func test_gofer_route() -> void:
 func test_notes() -> void:
 	var ws := await _in_wash(Vector3(0, 0.1, 8))
 	var wb := _wash(ws)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	var note: WorkerNote = null
-	for i in 40:
-		note = WorkerNote.maybe_place(wb.cars[1], rng)
-		if note:
-			break
-	check(note != null, "notes turn up in Wash Bay cars")
-	var idx := note.index
-	check(not note.is_corrected() and note.lines() == WorkerNote.NOTES[idx].text, "the first read is the worker's own words")
-	note.interact(ws.player)
-	await get_tree().process_frame
-	check(gs.get_stat(&"notes_read") == 1 and gs.flags.get("note.%d.read" % idx, false), "reading counts")
-	check(get_tree().root.get_node_or_null("NoteReader") != null, "the note shows on screen")
-	var again := WorkerNote.new()
-	again.index = idx
-	wb.cars[1].add_child(again)
-	check(again.is_corrected() and again.lines() == WorkerNote.NOTES[idx].prop, "found again, Prop has corrected it")
-	again.interact(ws.player)
-	check(gs.get_stat(&"notes_read") == 1, "a corrected note doesn't count twice")
-	var r := get_tree().root.get_node_or_null("NoteReader")
-	if r:
-		r.queue_free()
+	check(not wb.cars.is_empty(),"wash cars still spawn")
+	for c in wb.cars:
+		if c:
+			check(not c.has_node("WorkerNote"),"no correspondence in the wash")
 	await _free(ws)
 
 

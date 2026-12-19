@@ -59,28 +59,12 @@ func run() -> void:
 	GameState.shift_time_left = 160
 	Prop.clear()
 	Prop.muted = false
-	check(Prop.event_random("wrong_channel"),"ambient PA can begin in quiet")
-	var correction := Prop._reply
+	for key in ["idle","wrong_channel","bought_gofer","clocked_out","time_up","pressure_bled","phone_answered"]:
+		check(not Prop.event_random(key),"quiet: " + key)
+	check(Prop.event("siren_intro"),"first warning")
 	Prop._process(15)
-	check(not Prop.is_speaking() and Prop._gap > 0,"channel closes between announcements")
-	Prop._process(1.4)
-	check(Prop._current == correction and Prop.is_speaking(),"separate matching apology")
-	Prop._process(15)
-	check(not Prop.event_random("idle"),"cooldown after speech")
-	Prop.say("An event")
-	check(Prop._current == "An event","events bypass cooldown")
-	Prop._process(10)
-	Prop._process(41)
-	check(Prop.event_random("wrong_channel"),"rearmed")
-	Prop._process(15)
-	Prop.say("Event during gap")
-	Prop._process(1.5)
-	check(Prop._current == "Event during gap" and Prop._reply.is_empty(),"event supersedes correction")
-	Prop.clear()
-	GameState.stats[&"removed.wheels"] = 4
-	GameState.stats[&"removed.doors"] = 1
-	GameState.stats[&"earned"] = 57
-	check(not Prop.event_random("idle"),"near a quota, optional PA stays quiet")
+	check(not Prop.event("siren_intro"),"no repeat")
+	check(not Prop.is_speaking(),"no queued chatter")
 	Prop.muted = true
 	await get_tree().create_timer(2).timeout
 	ws.queue_free()

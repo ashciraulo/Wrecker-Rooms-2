@@ -28,7 +28,7 @@ func _run() -> void:
 		failed_reasons.clear()
 		await call(t)
 	# Let the audio thread release the last workshop ambience streams before shutdown.
-	await get_tree().create_timer(.6).timeout
+	await get_tree().create_timer(3.0, true, false, true).timeout
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -508,7 +508,7 @@ func test_yard_scares() -> void:
 	ws.player.rotation.y = deg_to_rad(130.0)
 	ws.player.camera.rotation.x = 0.0
 	await get_tree().process_frame
-	check(not h._audit(), "no visit when empty handed")
+	check(not h.has_method("_audit"), "no visitor scheduler")
 	check(not h.director.events.has(&"yard_glimpse"), "no competing random auditor")
 	ws.player.global_position = ws.back_lot.to_global(Vector3(BackLot.GATE_X + 10.0, 0.1, BackLot.LANE_Z))
 	await get_tree().physics_frame

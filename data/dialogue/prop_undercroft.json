@@ -1,92 +1,32 @@
 {
-	"_comment": "Prop's PA lines for the Undercroft. Act 4: 'After everything I've done for you.' Cold now. Docks pay for breaks, charges you for what the Auditor scatters, guilt. Each key is an event; lines play in order. {amount} and {seconds} are filled in by code.",
-	"bought_undercroft_key": [
-		"The door's on the Workshop's right wall, near the back. Mind the steps. Mind the bill for the key, too.",
-		"I'm not angry about the price. I'm disappointed you think it's a lot."
-	],
-	"enter_undercroft": [
-		"Staff parking. Keep your torch charged at the pillars. They dock you for the time you spend there.",
-		"I tried putting it down as maintenance. They took it out of mine."
-	],
+	"bought_undercroft_key": [],
+	"enter_undercroft": [],
 	"torch_intro": [
-		"Keep the torch alive in the dark sections. I'd hate to lose you. The paperwork alone."
+		"Charge your torch at the pillars."
 	],
-	"first_under_car": [
-		"Older cars down here. People leave things in them. Don't keep anything. It's all stock."
-	],
-	"first_belongings": [
-		"That's somebody's whole locker in a box. I'm supposed to tell you to put it in the Chute."
-	],
-	"section_out_first": [
-		"Hear that buzzing? That bank of lights is going. I'm not paying to fix it.",
-		"Use the torch. That's what it's for. That's what you're for."
-	],
-	"section_out": [
-		"That section's off now. Power saving. Your torch is still on, I hope.",
-		"Another bank gone. It'll come back when it's cheaper.",
-		"Lights out over there. Work by torch. People used to work by candle and they were grateful."
-	],
+	"first_under_car": [],
+	"first_belongings": [],
+	"section_out_first": [],
+	"section_out": [],
 	"torch_low_first": [
-		"Your torch is flickering. Get to a pillar. Quickly, but on your own time."
+		"Find a charging pillar. Quickly."
 	],
-	"torch_low": [
-		"Torch is low.",
-		"That light of yours won't last.",
-		"Charge it. Or don't. I can't make you do anything."
-	],
-	"torch_rescued": [
-		"There you are. Don't scare me like that. It costs me.",
-		"Back in the light. Good. The dark doesn't like waiting."
-	],
-	"payslip": [
-		"Payslip. Breaks taken: {seconds} seconds. Deducted: ${amount}. You understand."
-	],
-	"payslip_scatter": [
-		"Payslip. Breaks: {seconds} seconds. Parts lost in the dark: {parts}. Deducted: ${amount}. Somebody has to pay."
-	],
-	"level_loop": [
-		"P2? There is no P2. Come back up."
-	],
-	"level_loop_again": [
-		"Still going down? It's all the same floor. I built it that way. For you."
-	],
-	"uc_blackout": [
-		"After everything I've done for you.",
-		"The torch. The key. The roof over your head. Even this one.",
-		"Sit in the dark a moment and think about it."
-	],
-	"uc_blackout_over": [
-		"There. Lights back on. You're welcome. Again."
-	],
-	"bought_torch_battery": [
-		"A bigger battery. Fewer breaks. Everybody wins. Mostly me."
-	],
-	"bought_lift_line": [
-		"The lifts will hurry. Cars come up faster than they used to. So do the bills."
-	],
-	"bought_under_gofer": [
-		"A Gofer for the dark. They don't need torches. Don't ask how they see."
-	],
-	"uc_quota_1_done": [
-		"Keep the lid on the next one. It's easier if the pictures stay face down."
-	],
-	"uc_quota_2_done": [
-		"I checked Ana's last slip. Thirty seconds late to the clock. I told her we had time for one more car."
-	],
-	"uc_quota_3_done": [
-		"When the lights went out, I called her name until the microphone got hot."
-	],
-	"uc_quota_4_done": [
-		"I found out where they sent her. I've been trying to work out how to tell Rob."
-	],
+	"torch_low": [],
+	"torch_rescued": [],
+	"level_loop": [],
+	"level_loop_again": [],
+	"uc_blackout": [],
+	"uc_blackout_over": [],
+	"bought_torch_battery": [],
+	"bought_lift_line": [],
+	"bought_under_gofer": [],
+	"uc_quota_1_done": [],
+	"uc_quota_2_done": [],
+	"uc_quota_3_done": [],
+	"uc_quota_4_done": [],
 	"uc_quota_5_done": [
-		"Pipeworks key's in the catalogue. Right wall of the Workshop, near the front.",
-		"Rob went up the long hall to the boiler room. He said he could hear her through the pipes."
+		"The Pipeworks key is in the catalogue."
 	],
-	"uc_stretch_1": [
-		"Oh, you made it. I've moved it. Don't sulk. Sulking is a break."
-	],
-	"uc_stretch_2": [
-		"Good. More. You can always do more. I've seen you."
-	]
+	"uc_stretch_1": [],
+	"uc_stretch_2": []
 }

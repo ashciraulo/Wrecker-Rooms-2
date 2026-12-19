@@ -35,7 +35,7 @@ var _inside_time := 0.0
 func _init() -> void:
 	name = "RollCallRule"
 	reason_id = &"roll_call"
-	fail_text = "You were counted missing. And then you were."
+	fail_text = "Stay still on a numbered square until the whistle stops."
 	first_day = 1
 	min_delay = 50.0
 	end_margin = 40.0

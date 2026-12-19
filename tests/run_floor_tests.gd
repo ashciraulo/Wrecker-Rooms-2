@@ -97,6 +97,6 @@ func run() -> void:
 		await get_tree().create_timer(2.2).timeout
 		check(player.input_enabled and player.is_on_floor() and player.global_position.distance_to(dest)<.2,"restored %s" % dest)
 	ws.queue_free()
-	await get_tree().create_timer(2).timeout
+	await get_tree().create_timer(2, true, false, true).timeout
 	print(checks," checks, ",failures," failed")
 	get_tree().quit(int(failures>0))

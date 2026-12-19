@@ -1,50 +1,21 @@
 {
-	"_comment": "Prop's PA lines for the Showroom. Act 3: 'Just checking in!' Surveillance and micromanagement. Prop is friendly, constant, and always on the line. Each key is an event; lines play in order.",
-	"bought_showroom_key": [
-		"The Showroom! Front of house. You've earned it.",
-		"It's through the door on the left. Mind the carpet, it's new. It's always been new."
-	],
-	"enter_showroom": [
-		"Mind the carpet. And if a phone rings, pick up. They time us from the first ring.",
-		"You'll need a crowbar for the glued trim. Sales got tired of people taking souvenirs."
-	],
+	"bought_showroom_key": [],
+	"enter_showroom": [],
 	"glue_hint": [
-		"That one's glued for display. Your spanner won't help. A crowbar will."
+		"You'll need a crowbar for that glue."
 	],
-	"bought_crowbar": [
-		"A crowbar. Use it on the cars, please. Only the cars."
-	],
-	"bought_showroom_plinths": [
-		"Faster turntables. New stock rises the moment the old stock is gone. Like staff."
-	],
+	"bought_crowbar": [],
+	"bought_showroom_plinths": [],
 	"phone_rule_intro": [
-		"That's a phone. That's me, on the phone. Pick up, would you?",
-		"Find the lamp that's blinking. I'll wait. I won't wait long."
+		"Answer the phone under the flashing lamp."
 	],
-	"phone_answered": [
-		"Sorry, thought that was an outside line. Can you hang up first?",
-		"Hello? Oh, it's you. The board still says Bell when I ring this extension.",
-		"Could you hold the receiver up to the car for a second? ... Thanks. That's all.",
-		"You picked up on the second ring. Good. They count the rings against us both.",
-		"Is there anyone else in there with you? Take a look in the glass before you say no.",
-		"Sorry about the crackle. It gets worse when it rains. Used to, anyway."
-	],
-	"show_quota_1_done": [
-		"You've made Employee of the Week. I had to peel Ana's picture off to put yours up."
-	],
-	"show_stretch_1": [
-		"A small revision to the target. Front of house has higher standards."
-	],
-	"show_quota_2_done": [
-		"I've got Rob on the other line. He wants to know why his sister's staff number is on a sales ticket."
-	],
-	"show_quota_3_done": [
-		"Well, yes, four one seven. But thousands of things have numbers. Yours is on half the forms in here."
-	],
-	"show_stretch_2": [
-		"Two more shells. It's in the plan. The plan's been updated."
-	],
+	"phone_answered": [],
+	"show_quota_1_done": [],
+	"show_stretch_1": [],
+	"show_quota_2_done": [],
+	"show_quota_3_done": [],
+	"show_stretch_2": [],
 	"show_quota_4_done": [
-		"Wash Bay key's in the catalogue. You'll see bits of paper stuck in the passenger windows. Leave them for the wash, would you?"
+		"The Wash Bay key’s ready."
 	]
 }

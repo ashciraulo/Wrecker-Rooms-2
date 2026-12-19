@@ -91,7 +91,3 @@ Built by `tools/audio/source_audio.py`: each recording was trimmed or sliced, co
 - `swing3.wav` from "RPG Sound Pack" by artisticdude, <https://opengameart.org/content/rpg-sound-pack>, CC0 1.0. Used for: throw.
 
 Still rendered by `tools/audio/render_audio.py`: prop_syllable.
-
-### Records typography
-
-Kalam by Indian Type Foundry and Oswald by the Oswald Project Authors are distributed under the SIL Open Font License 1.1. Special Elite by Astigmatic is distributed under Apache 2.0. Latin subsets from Fontsource 5.3.1 are repackaged as TrueType for Godot. See Font-Licenses.txt.
