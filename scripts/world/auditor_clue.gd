@@ -64,11 +64,11 @@ func get_prompt(_player) -> String:
 	return "[E] Read the time card" if not is_found() else "[E] Read the time card again"
 
 
-func interact(_player) -> void:
+func interact(_player, audited := false) -> void:
 	var first := not is_found()
 	GameState.flags[flag_key(area)] = true
 	Sfx.play_3d(&"pickup", global_position, -6.0, 0.7, 0.05)
-	ClueNote.show_note(get_tree(), text, first)
+	ClueNote.show_note(get_tree(), text, first, audited)
 	_refresh()
 	if first:
 		GameState.bump_stat(&"clues_found")
@@ -82,15 +82,15 @@ func interact(_player) -> void:
 class ClueNote extends CanvasLayer:
 	var _age := 0.0
 
-	static func show_note(tree: SceneTree, note: String, first: bool) -> void:
+	static func show_note(tree: SceneTree, note: String, first: bool, audited := false) -> void:
 		for old in tree.get_nodes_in_group(&"clue_note"):
 			old.queue_free()
 		var n := ClueNote.new()
 		n.add_to_group(&"clue_note")
 		tree.root.add_child(n)
-		n._build(note, first)
+		n._build(note, first, audited)
 
-	func _build(note: String, first: bool) -> void:
+	func _build(note: String, first: bool, audited: bool) -> void:
 		layer = 6
 		var paper := PanelContainer.new()
 		var sb := StyleBoxFlat.new()
@@ -119,6 +119,8 @@ class ClueNote extends CanvasLayer:
 		var found := int(GameState.get_stat(&"clues_found"))
 		var foot := Label.new()
 		foot.text = "Cards found   %d / %d" % [found + int(first), get_tree().get_nodes_in_group("auditor_clues").size()]
+		if audited:
+			foot.text += "         TIME RETURNED    +30 SEC"
 		foot.add_theme_font_size_override("font_size", 9)
 		foot.add_theme_color_override("font_color", Color(0.35, 0.3, 0.22))
 		box.add_child(foot)

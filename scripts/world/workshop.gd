@@ -235,7 +235,7 @@ func _on_car_crushed(_car: Car, bay: int) -> void:
 
 func sync_gofers() -> void:
 	GameState.sync_fleet()
-	while gofers.size() < GameState.fleet.size():
+	while gofers.size() < GameState.active_fleet_size():
 		var unit := Gofer.new()
 		unit.name = "Gofer%d" % (gofers.size() + 1)
 		unit.workshop = self

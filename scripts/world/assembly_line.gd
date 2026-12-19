@@ -84,37 +84,21 @@ func dress_personal(car: Car) -> void:
 	car.set_meta(&"name_tag", name_text)
 	# A worker fused into the upholstery. The hand and its clock tag reach
 	# over the window sill, outside the opaque glass even on intact cars.
-	var forms := preload("res://scripts/visual/figures.gd")
-	var leather := Greybox.mat(Color("986248"),.22)
-	var flesh := Greybox.mat(Color("c1a082"),.36)
-	var soot := Greybox.mat(Color("301e16"),.12)
 	var cuff := Greybox.mat(Color("ffc453"),.88)
 	var x := cf - .62
 	var z := -float(b.width)*.5
 	var seat := Node3D.new()
 	deco.add_child(seat)
-	seat.position = Vector3(x,by,z+.43)
-	forms.oval(seat,Vector3(-.16,0,0),Vector3(.23,.374,.54),leather,.17)
-	forms.oval(seat,Vector3(-.11,.28,0),Vector3(.19,.153,.24),leather)
-	for side in [-1,1]:
-		forms.oval(seat,Vector3(-.05,.103,side*.202),Vector3(.23,.218,.15),leather,.16)
-		for i in 5:
-			forms.oval(seat,Vector3(-.048,.16-i*.056,side*.095),Vector3(.065,.028,.186),flesh)
-	forms.oval(seat,Vector3(.019,.01,0),Vector3(.056,.25,.057),soot)
-	forms.oval(deco,Vector3(x+.04,by+.083,z+.109),Vector3(.164,.085,.49),leather)
-	forms.oval(deco,Vector3(x+.04,by+.045,z-.068),Vector3(.117,.068,.249),flesh)
-	Art.cylinder(deco,Vector3(x+.04,by+.058,z-.098),.072,.048,cuff,12,Vector3(PI/2,0,0))
-	forms.oval(deco,Vector3(x+.048,by-.032,z-.16),Vector3(.152,.115,.078),flesh,.15)
-	for i in 4:
-		var tip := Vector3(x-.008+i*.04,by-.153+absf(i-1.4)*.02,z-.156)
-		forms.oval(deco,tip,Vector3(.033,.105,.04),flesh,.12)
-		forms.oval(deco,tip+Vector3(.008,-.066,-.017),Vector3(.023,.02,.009),soot)
-	forms.oval(deco,Vector3(x+.122,by-.056,z-.143),Vector3(.05,.072,.053),flesh,.46)
+	seat.position = Vector3(x,by,z)
+	seat.add_child(preload("res://assets/models/seat.glb").instantiate())
+	var hand := preload("res://assets/models/worker.glb").instantiate() as Node3D
+	seat.add_child(hand)
+	hand.position = Vector3(.04,0,0)
 	Art.box(deco,Vector3(x+.27,by-.084,z-.068),Vector3(.258,.142,.012),cuff)
 	var badge := Greybox.label(deco,name_text,Vector3(x+.27,by-.084,z-.078),.0025,Color.BLACK,32,.231)
 	badge.rotation.y = PI
 	var inside := OmniLight3D.new()
-	inside.position = Vector3(.36,.18,.02)
+	inside.position = Vector3(.36,.18,.45)
 	inside.omni_range = 1.1
 	inside.light_energy = .76
 	inside.light_color = Color("f9bc85")
@@ -122,7 +106,7 @@ func dress_personal(car: Car) -> void:
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(x+.31,by+.49,z-.59)
 	lamp.omni_range = 2.5
-	lamp.light_energy = .84
+	lamp.light_energy = .48
 	lamp.light_color = Color("ffdfad")
 	deco.add_child(lamp)
 

@@ -22,6 +22,7 @@ func run():
 	var car := a.head_car()
 	ws.player.global_position = car.to_global(Vector3(0,.1,-2.8))
 	ws.sync_areas()
+	GameState.day = 3
 	GameState.start_shift()
 	await get_tree().create_timer(.95).timeout
 	await shot("line-story")
@@ -52,11 +53,22 @@ func run():
 	await get_tree().create_timer(.3).timeout
 	var horror := ws.get_node("Horror") as WorkshopHorror
 	Prop.clear()
-	print("Audit eligibility ",ws.player.input_enabled,ws.player_area(), get_tree().get_first_node_in_group("auditor_visit"))
+	var evidence := Part.create(car.def.get_part(&"engine"),Color.GRAY,car.def.id)
+	evidence.set_meta(&"area",&"assembly")
+	GameState.owned[&"engine_hoist"] = 1
+	a.add_child(evidence)
+	evidence.make_loose()
+	ws.player.pick_up(evidence)
 	if horror._audit():
 		await get_tree().create_timer(2.6).timeout
-		print("Auditor introduced ",GameState.flags.get("said.auditor_intro",false))
+		print("Auditor introduced ",GameState.flags.get("said.auditor_serial",false))
 		await shot("auditor-visit")
+	ws.player.drop_one(false)
+	if "--cast" in OS.get_cmdline_user_args():
+		ws.queue_free()
+		await get_tree().create_timer(2.5).timeout
+		get_tree().quit()
+		return
 	ws.player.global_position = a.to_global(a.arrive_pos)
 	ws.sync_areas()
 	a.finale.employee_of_the_month()

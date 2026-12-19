@@ -27,6 +27,7 @@ func _run() -> void:
 		GameState.reset()
 		failed_reasons.clear()
 		await call(t)
+	await get_tree().create_timer(3.0).timeout
 	print("\n%d assembly checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -121,7 +122,7 @@ func test_area_gating() -> void:
 	check(not &"line_arm" in ids, "arms need the key")
 	GameState.owned[&"assembly_key"] = 1
 	ids = GameState.shop_items().map(func(i): return i.id)
-	check(&"line_arm" not in ids and &"line_gofer" not in ids and GameState.fleet_limit()==6, "key expands shared fleet")
+	check(&"line_arm" not in ids and &"line_gofer" not in ids and GameState.fleet_limit()==4, "key expands shared fleet")
 
 
 func test_line_rule_resolved() -> void:

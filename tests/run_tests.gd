@@ -290,9 +290,9 @@ func test_repeatable_upgrades() -> void:
 	check(gs.level(&"gofer") == 1 and gs.shop_items().map(func(i): return i.id).has(&"gofer_speed"), "motors unlock once you own a Gofer")
 	gs.buy(&"gofer")
 	gs.buy(&"gofer")
-	check(gs.level(&"gofer") == 3 and gs.is_maxed(&"gofer"), "Gofers max out at 3")
+	check(gs.level(&"gofer") == 2 and gs.is_maxed(&"gofer"), "Gofers max out at 2")
 	check(not gs.buy(&"gofer"), "can't buy past the max")
-	check(gs.get_stat(&"owned.gofer") == 3, "owned stat counts levels")
+	check(gs.get_stat(&"owned.gofer") == 2, "owned stat counts levels")
 
 
 func test_trolley() -> void:
@@ -670,7 +670,7 @@ func test_catalogue_tabs() -> void:
 	check(not hud._owned_filter.visible, "no inventory toggle on Fleet")
 	gs.owned[&"gofer"] = 3
 	hud.show_shop_tab(&"fleet")
-	check(hud.shop_list.get_child_count() == 3, "Fleet shows one row per unit without instructions")
+	check(hud.shop_list.get_child_count() == 2, "Fleet shows one row per unit without instructions")
 	var unit := hud.shop_list.get_child(0)
 	check(unit.get_child(2).button_pressed and unit.get_child(3).disabled, "assigned role marked and locked role unavailable")
 	hud.close_shop()
@@ -724,14 +724,17 @@ func test_fleet() -> void:
 	check(gs.fleet == ["Warp","Warp","Warp","Wreck","Wreck"], "legacy hires and arms converted")
 	gs.from_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
 	check(gs.fleet.size() == 5 and gs.refit_price(4) == 0 and gs.get_stat(&"sockets") == 5, "conversion survives save")
+	check(gs.active_fleet_size() == 2, "old hires above capacity stay in reserve")
+	gs.owned[&"back_lot_key"] = 1
+	check(gs.active_fleet_size() == 4 and gs.fleet[3] == "Wreck", "unlocks reactivate paid hires")
 	gs.reset()
 	var ws = await _workshop(false)
 	gs.cash = 10000
 	gs.buy(&"gofer")
-	check(gs.fleet_limit() == 3 and not gs.fit(0,"Heavy"), "start locked")
+	check(gs.fleet_limit() == 2 and not gs.fit(0,"Heavy"), "start locked")
 	for key in GameState.FLEET_KEYS:
 		gs.owned[key] = 1
-	check(gs.fleet_limit() == 24, "all seven keys")
+	check(gs.fleet_limit() == 16, "all seven keys")
 	var price_before: int = gs.cash
 	check(gs.fit(0,"Warp") and gs.cash == price_before - 1200, "one fitting fee")
 	var bot: Gofer = ws.gofers[0]

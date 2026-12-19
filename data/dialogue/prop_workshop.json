@@ -1,8 +1,7 @@
 {
-	"auditor_intro": [
-		"The one in the pale coat? That's the Auditor. R. used to work your station.",
-		"Tried to clock out backwards. Now he counts the people who never left.",
-		"If you find his time cards, leave them where they are. Especially the one about the other clock."
+	"auditor_serial": [
+		"That's R., the old payroll auditor. He thinks the serial numbers on those parts are employee numbers.",
+		"Last time someone showed him one, he gave them their time back. Thirty seconds. Out of MY shift."
 	],
 	"_comment": "Prop's PA lines for the Workshop. Each key is an event; lines play in order. Text only for now.",
 	"intro": [

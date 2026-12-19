@@ -1,4 +1,4 @@
-WRECKER ROOMS    /    0.4.6   THE LINE    /    WINDOWS x64
+WRECKER ROOMS    /    0.4.7   PAYROLL    /    WINDOWS x64
 Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
 Run the executable. Clock in at the Workshop before starting work.
 
@@ -9,6 +9,7 @@ Esc menu   F11 fullscreen
 
 Hire Gofers between shifts. They work the latest unlocked floor.
 Open Fleet to assign a specialist. Wreckers can share a vehicle.
+Two active Gofers per unlocked floor. Surplus hires in older saves stay in reserve.
 Courier moves parts. Heavy can lift engines. Warp teleports cargo. Wreck strips cars.
 
 In Staff Quarters, get onto a numbered square and stay still through roll call.

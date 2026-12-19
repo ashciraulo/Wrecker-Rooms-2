@@ -233,12 +233,21 @@ const ROLES := ["Courier", "Heavy", "Warp", "Wreck"]
 var fleet: Array[String] = []
 
 
+const PER_FLOOR := 2
+
+
 func fleet_limit() -> int:
-	var limit := 3
+	var limit := PER_FLOOR
 	for key in FLEET_KEYS:
 		if owns(key):
-			limit += 3
-	return maxi(limit, level(&"gofer"))
+			limit += PER_FLOOR
+	return limit
+
+
+# Keep surplus hires and paid fittings in old saves. Reactivate in purchase
+# order as the cap rises, without charging for the same chassis twice.
+func active_fleet_size() -> int:
+	return mini(level(&"gofer"), fleet_limit())
 
 
 func sync_fleet() -> void:
@@ -399,8 +408,8 @@ func is_maxed(id: StringName) -> bool:
 func price_of(id: StringName) -> int:
 	if id == &"gofer":
 		var count := level(id)
-		var band := mini(floori(count / 3.0), FLEET_PRICES.size() - 1)
-		return roundi(FLEET_PRICES[band] * pow(1.45, count % 3) / 10.0) * 10
+		var band := mini(floori(float(count) / PER_FLOOR), FLEET_PRICES.size() - 1)
+		return roundi(FLEET_PRICES[band] * pow(1.45, count % PER_FLOOR) / 10.0) * 10
 	var item := get_item(id)
 	if item is UpgradeDef:
 		return item.price_at(level(id))

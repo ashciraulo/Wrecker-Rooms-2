@@ -407,7 +407,7 @@ func test_scares() -> void:
 	var h: WorkshopHorror = ws.get_node("Horror")
 	ws.player.rotation.y = 0.0
 	gs.day = 3
-	for id in [&"brushes_turn", &"false_alarm", &"pool_ripple", &"echo_steps", &"wash_glimpse"]:
+	for id in [&"brushes_turn", &"false_alarm", &"pool_ripple", &"echo_steps"]:
 		check(h.director.events.has(id), "%s is registered" % id)
 	check(h.director.play(&"brushes_turn"), "brushes turn")
 	check(h.director.play(&"false_alarm"), "a false alarm")

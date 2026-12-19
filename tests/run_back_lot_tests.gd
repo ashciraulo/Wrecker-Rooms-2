@@ -199,7 +199,7 @@ func test_shop_gating() -> void:
 	check(not ids.has(&"dual_ratchets") and not ids.has(&"yard_gofer"), "yard items wait for the key")
 	gs.owned[&"back_lot_key"] = 1
 	ids = gs.shop_items().map(func(i): return i.id)
-	check(ids.has(&"dual_ratchets") and gs.can_fit("Heavy") and gs.fleet_limit()==6, "yard items show once the key is owned")
+	check(ids.has(&"dual_ratchets") and gs.can_fit("Heavy") and gs.fleet_limit()==4, "yard items show once the key is owned")
 	gs.owned[&"sack_trolley"] = 1
 	gs.owned[&"flatbed_cart"] = 1
 	check(gs.carry_slots() == 6, "the flatbed carries six")
@@ -508,8 +508,8 @@ func test_yard_scares() -> void:
 	ws.player.rotation.y = deg_to_rad(130.0)
 	ws.player.camera.rotation.x = 0.0
 	await get_tree().process_frame
-	check(h.director.play(&"yard_glimpse"), "the Auditor stands between the far stacks")
-	check(ws.back_lot.get_node_or_null("YardGlimpse") != null, "a figure is out there")
+	check(not h._audit(), "no visit when empty handed")
+	check(not h.director.events.has(&"yard_glimpse"), "no competing random auditor")
 	ws.player.global_position = ws.back_lot.to_global(Vector3(BackLot.GATE_X + 10.0, 0.1, BackLot.LANE_Z))
 	await get_tree().physics_frame
 	check(h.director.play(&"lane_footsteps"), "footsteps keep pace in the fence lane")

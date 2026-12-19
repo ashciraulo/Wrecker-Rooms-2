@@ -71,22 +71,8 @@ func _ready() -> void:
 	_credits.offset_right = 200
 	_credits.visible = false
 	add_child(_credits)
-	_caption = _label(self,17)
-	_caption.visible_ratio = 1
-	_caption.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_caption.offset_left = 60
-	_caption.offset_right = -60
-	_caption.offset_top = -121
-	_caption.offset_bottom = -41
-	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var ink := StyleBoxFlat.new()
-	ink.bg_color = Color("0b0907ee")
-	ink.border_width_top = 2
-	ink.border_color = Color("c28a35")
-	ink.content_margin_left = 22
-	ink.content_margin_right = 22
-	_caption.add_theme_stylebox_override("normal", ink)
-	_caption.hide()
+	_caption = preload("res://scripts/ui/pa_caption.gd").new()
+	add_child(_caption)
 	_hint = Label.new()
 	_hint.add_theme_font_size_override("font_size", 10)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -142,6 +128,8 @@ func stage(world: Workshop, subject: Node3D, eye: Vector3, aim: Vector3, beats: 
 	_hint.add_theme_constant_override("outline_size",5)
 	_hint.text = "E  /  X     CONTINUE"
 	_hint.visible = true
+	if not Prop.muted and not _beats.is_empty():
+		Sfx.play_2d(&"pa_chime", -10.0)
 	_next_beat()
 
 
@@ -161,7 +149,6 @@ func _next_beat() -> void:
 	_caption.text = line
 	_caption.visible = true
 	if not Prop.muted:
-		Sfx.play_2d(&"pa_chime", -10.0)
 		Prop.line_started.emit(line, Prop.line_duration(line))
 
 

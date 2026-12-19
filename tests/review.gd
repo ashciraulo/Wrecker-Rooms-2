@@ -25,9 +25,8 @@ func run():
 	ws.hud.open_shop()
 	ws.hud.show_shop_tab(&"fleet")
 	Prop.say("You have enough hands to do the work now. I kept the originals on file.")
-	ws.hud._sub_time = 5
 	await shot("fleet")
-	GameState.owned[&"gofer"] = 24
+	GameState.owned[&"gofer"] = 16
 	ws.sync_gofers()
 	ws.hud.show_shop_tab(&"fleet")
 	await get_tree().process_frame
@@ -71,5 +70,5 @@ func run():
 	ws.sync_areas()
 	await shot("threshold")
 	ws.queue_free()
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(4.5).timeout
 	get_tree().quit()

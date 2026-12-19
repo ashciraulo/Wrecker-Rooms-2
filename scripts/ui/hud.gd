@@ -13,8 +13,7 @@ var ring: ProgressRing
 var prompt: Label
 var cash_label: Label
 var hands_label: Label
-var subtitle: Label
-var subtitle_panel: PanelContainer
+var subtitle_panel: Label
 var quota_label: Label
 var shop: PanelContainer
 var shop_list: VBoxContainer
@@ -35,9 +34,6 @@ var _summary_time := 0.0
 var _blink := 0.0
 
 var _shown_cash := 0.0
-var _sub_full := ""
-var _sub_time := 0.0
-var _sub_duration := 0.0
 
 
 func _ready() -> void:
@@ -70,13 +66,8 @@ func _ready() -> void:
 	hands_label = _label(root, "", 11, Color(0.8, 0.8, 0.75))
 	_place(hands_label, Vector2(0, 1), Rect2(14, -70, 400, 18))
 
-	subtitle_panel = PanelContainer.new()
-	_place(subtitle_panel, Vector2(0.5, 1), Rect2(-280, -120, 560, 40))
-	subtitle_panel.visible = false
+	subtitle_panel = preload("res://scripts/ui/pa_caption.gd").new()
 	root.add_child(subtitle_panel)
-	subtitle = _label(subtitle_panel, "", 13, PAPER)
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	shift_label = _label(root, "", 14, AMBER)
 	shift_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -219,10 +210,8 @@ func _process(delta: float) -> void:
 	else:
 		_shown_cash = GameState.cash
 	cash_label.text = "$%d" % roundi(_shown_cash)
-	if subtitle_panel.visible and _sub_full != "":
-		_sub_time += delta
-		var chars := mini(int(_sub_time * 45.0), _sub_full.length())
-		subtitle.text = "PROP:  " + _sub_full.substr(0, chars)
+	hands_label.offset_top = -145 if subtitle_panel.visible else -70
+	hands_label.offset_bottom = hands_label.offset_top + 18
 	if shop.visible:
 		_refresh_shop_buttons()
 
@@ -246,11 +235,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _on_prop_line(text: String, duration: float) -> void:
-	_sub_full = text
-	_sub_time = 0.0
-	_sub_duration = duration
-	subtitle_panel.visible = true
+func _on_prop_line(text: String, _duration: float) -> void:
+	subtitle_panel.text = text
+	subtitle_panel.show()
 
 
 func _refresh_hands() -> void:
@@ -398,7 +385,7 @@ func _build_fleet() -> void:
 	if GameState.fleet.is_empty():
 		var empty := _label(shop_list, "No Gofers hired", 13, PAPER)
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for i in GameState.fleet.size():
+	for i in GameState.active_fleet_size():
 		var row := HBoxContainer.new()
 		shop_list.add_child(row)
 		var cost := GameState.refit_price(i)
@@ -468,7 +455,7 @@ func _refresh_shop_buttons() -> void:
 	var items := GameState.shop_items()
 	for tab in Catalogue.TABS:
 		if tab == &"fleet":
-			shop_tab_buttons[tab].text = "FLEET    %02d / %02d" % [GameState.fleet.size(), GameState.fleet_limit()]
+			shop_tab_buttons[tab].text = "FLEET    %02d / %02d" % [GameState.active_fleet_size(), GameState.fleet_limit()]
 			continue
 		var n := Catalogue.affordable(items, tab)
 		shop_tab_buttons[tab].text = Catalogue.TAB_TITLES[tab] + ("  (%d)" % n if n > 0 else "")
@@ -478,7 +465,7 @@ func _refresh_shop_buttons() -> void:
 		var title: Label = row.get_child(0).get_child(0)
 		var max_lv := GameState.max_level(id)
 		if max_lv > 1:
-			title.text = "%s  (%d/%d)" % [title.get_meta(&"base"), GameState.level(id), max_lv]
+			title.text = "%s  (%d/%d)" % [title.get_meta(&"base"), GameState.active_fleet_size() if id == &"gofer" else GameState.level(id), max_lv]
 		row.modulate.a = 0.55 if GameState.is_maxed(id) else 1.0
 		if GameState.is_maxed(id):
 			b.text = "Owned" if max_lv == 1 else "Maxed"
@@ -503,8 +490,8 @@ func open_shop() -> void:
 
 func close_shop() -> void:
 	shop.visible = false
-	subtitle_panel.offset_top = -120
-	subtitle_panel.offset_bottom = -80
+	subtitle_panel.offset_top = -121
+	subtitle_panel.offset_bottom = -41
 	_menu_visibility()
 	Prop.shopping = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

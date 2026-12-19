@@ -33,7 +33,6 @@ var has_failed := false
 var auto_scares := true
 
 var _gap := 60.0
-var _want_auditor := true
 var _ambient_since_figure := 1
 var _recent: Array[StringName] = []
 var _rng := RandomNumberGenerator.new()
@@ -117,20 +116,14 @@ func play_random() -> StringName:
 	# Every second ambient opportunity tries a figure first. Keep the usual
 	# day, recent-event, threat, dialogue and spatial eligibility checks.
 	if _ambient_since_figure >= 1:
-		for want_auditor in [_want_auditor, not _want_auditor]:
-			var choices: Array[StringName] = []
-			for id in pool:
-				var auditor := id in [&"yard_glimpse", &"wash_glimpse", &"under_glimpse", &"auditor_by_clock"]
-				if (want_auditor and auditor) or (not want_auditor and String(id).contains("overtime_")):
-					choices.append(id)
-			choices.shuffle()
-			for id in choices:
-				if play(id):
-					_want_auditor = not want_auditor
-					_ambient_since_figure = 0
-					return id
-				total -= events[id].weight
-				pool.erase(id)
+		var choices := pool.filter(func(id): return String(id).contains("overtime_"))
+		choices.shuffle()
+		for id in choices:
+			if play(id):
+				_ambient_since_figure = 0
+				return id
+			total -= events[id].weight
+			pool.erase(id)
 	while not pool.is_empty():
 		var r := _rng.randf() * total
 		var pick: StringName = pool[0]
@@ -140,7 +133,7 @@ func play_random() -> StringName:
 				pick = id
 				break
 		if play(pick):
-			if String(pick).contains("overtime_") or pick in [&"yard_glimpse", &"wash_glimpse", &"under_glimpse", &"auditor_by_clock"]:
+			if String(pick).contains("overtime_"):
 				_ambient_since_figure = 0
 			else:
 				_ambient_since_figure += 1

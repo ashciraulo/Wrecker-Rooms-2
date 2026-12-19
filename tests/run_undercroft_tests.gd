@@ -483,7 +483,7 @@ func test_scares() -> void:
 	var h: WorkshopHorror = ws.get_node("Horror")
 	var uh: UndercroftHorror = ws.get_node("UndercroftHorror")
 	gs.start_shift()
-	for id in [&"under_glimpse", &"sodium_stutter", &"headlights", &"follow_steps", &"part_dragged", &"pipe_knock"]:
+	for id in [&"sodium_stutter", &"headlights", &"follow_steps", &"part_dragged", &"pipe_knock"]:
 		check(h.director.events.has(id), "%s is registered" % id)
 	check(h.director.play(&"pipe_knock"), "a knock in the pipes plays down here")
 	check(h.director.play(&"sodium_stutter"), "a sodium bank stutters")

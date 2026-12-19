@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 		return
 	_shift_clock += delta
 	if director.auto_scares and _shift_clock >= _audit_due and not Prop.is_speaking():
-		_audit_due = _shift_clock + 5
+		_audit_due = _shift_clock + 1.25
 		if _audit():
 			_audit_due = INF
 			director.tension = 0
@@ -139,46 +139,34 @@ func play_sighting() -> bool:
 	return false
 
 
-# The Auditor follows the worker across all eight floors. Introduce R. on
-# the clock rather than relying on the optional time cards being discovered.
+# One visit at most every other shift, only when carrying evidence for
+# a missing card. A failed search for a clear aisle costs no encounter.
 func _audit() -> bool:
 	var p: Player = workshop.player
-	if not p.input_enabled or get_tree().get_first_node_in_group("auditor_visit") != null:
+	if GameState.day < 2 or not p.input_enabled or p.held.is_empty() or GameState.shift_time_left < 55 or director.is_quiet():
+		return false
+	if GameState.day - int(GameState.flags.get("audit.day",-2)) < 2:
 		return false
 	var zone: StringName = workshop.player_area()
-	if zone == &"passage":
-		return false
-	var at = ScareSpot.near_view(p,zone,3.6,7,.935,.996,_rng)
-	if at == null:
-		return false
-	var fig := Node3D.new()
-	fig.name = "Auditor"
-	workshop.add_child(fig)
-	fig.global_position = at
-	fig.look_at(Vector3(p.global_position.x,0,p.global_position.z))
-	preload("res://scripts/visual/figures.gd").auditor(fig)
-	ScareSpot.draw_attention(fig,p.global_position,fig.global_position)
-	var timer := Timer.new()
-	timer.wait_time = .1
-	timer.autostart = true
-	fig.add_child(timer)
-	var elapsed := [0.0,0.0]
-	timer.timeout.connect(func():
-		elapsed[0] += .1
-		var target := fig.global_position + Vector3.UP*1.52
-		if p.camera.is_position_in_frustum(target) and ScareSpot._clear(p.get_world_3d().direct_space_state,p.camera.global_position,target):
-			elapsed[1] += .1
-		if elapsed[1] >= .6 and not Prop.is_speaking() and not director.is_quiet():
-			Prop.event("auditor_intro")
-		if elapsed[1] >= 5 or elapsed[0] >= 13 or workshop.player_area() != zone or not GameState.shift_active:
-			if elapsed[1] < .6:
-				_audit_due = _shift_clock + 25
-			fig.queue_free())
-	return true
+	for clue: AuditorClue in get_tree().get_nodes_in_group("auditor_clues"):
+		if StringName(clue.area) != zone or clue.is_found():
+			continue
+		if not p.held.any(func(part): return part.get_meta(&"area",&"workshop") == zone and part.def.category != &"prop"):
+			return false
+		var at = ScareSpot.near_view(p,zone,6.5,12,.75,.966,_rng)
+		if at == null:
+			return false
+		var visit := preload("res://scripts/horror/auditor.gd").new()
+		visit.name = "Auditor"
+		workshop.add_child(visit)
+		visit.setup(p,clue,at,director)
+		GameState.flags["audit.day"] = GameState.day
+		return true
+	return false
 
 
 func _on_shift_started(day: int) -> void:
-	_audit_due = _rng.randf_range(34,58) if day >= 2 else INF
+	_audit_due = _rng.randf_range(42,75) if day >= 2 else INF
 	sightings_this_shift = 0
 	_shift_clock = 0.0
 	sighting_due = INF

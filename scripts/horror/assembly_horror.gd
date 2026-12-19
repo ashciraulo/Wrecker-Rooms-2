@@ -5,8 +5,7 @@ extends AreaHorror
 ##
 ##   from the first day here  the line stops dead and everything goes quiet; a horn in the
 ##                            fog at the entry; Prop reads a roll call off the name tags
-##   after a couple of days   the wrecker arms stop and turn to watch you; the Auditor
-##                            stands out in the fog by the old clock's walkway
+##   after a couple of days   the wreckers stop and turn to watch you
 ##   after three              the next car's tag reads YOU
 ##
 ## The reveal plays when the second-to-last Assembly set is done: the line stops, the light
@@ -34,7 +33,6 @@ func _setup() -> void:
 	register(&"roll_call", _roll_call, 0.6, 1, 600.0)
 	register(&"arms_watch", _arms_watch, 1.0, 1, 300.0)
 	register(&"tag_reads_you", _tag_reads_you, 0.7, 1, 600.0)
-	register(&"auditor_by_clock", _auditor_glimpse, 0.9, 1, 300.0)
 	GameState.quota_set_completed.connect(_on_set_completed)
 	GameState.clocked_out.connect(func(_d, _s): _count_day())
 	_rule_sign()
@@ -168,49 +166,4 @@ func _tag_reads_you() -> bool:
 	if not _inside() or _days_here() < 3:
 		return false
 	assembly.line.set_meta(&"next_name", "YOU")
-	return true
-
-
-## The Auditor, standing in the fog near the exit spot, looking at you. Gone when you look.
-func _auditor_glimpse() -> bool:
-	if not _inside() or _days_here() < 2:
-		return false
-	var p: Node3D = player()
-	var options: Array = []
-	var near = ScareSpot.near_view(p, &"assembly", 4.8, 10.0, 0.87, 0.985, _rng)
-	if near != null:
-		options.append(near)
-	else:
-		for s in assembly.glimpse_spots():
-			var d := view_dot(s + Vector3.UP)
-			var dist: float = s.distance_to(p.global_position)
-			if d > 0.3 and d < 0.9 and dist > 12.0 and dist < 45.0:
-				options.append(s)
-	if options.is_empty():
-		return false
-	var at: Vector3 = options.pick_random()
-	var fig := Node3D.new()
-	fig.name = "AuditorGlimpse"
-	assembly.add_child(fig)
-	fig.global_position = at
-	var flat := Vector3(p.global_position.x, at.y, p.global_position.z)
-	if flat.distance_to(at) > 0.1:
-		fig.look_at(flat, Vector3.UP)
-	preload("res://scripts/visual/figures.gd").auditor(fig)
-	var start := p.global_position
-	var seen := [0.0, 0.0]
-	var watch := Timer.new()
-	watch.wait_time = 0.1
-	watch.autostart = true
-	fig.add_child(watch)
-	ScareSpot.draw_attention(fig, p.global_position, fig.global_position)
-	watch.timeout.connect(func():
-		if not is_instance_valid(p):
-			fig.queue_free()
-			return
-		seen[1] += 0.1
-		if view_dot(fig.global_position + Vector3.UP * 1.4) > 0.97:
-			seen[0] += 0.1
-		if seen[0] >= 3.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
-			fig.queue_free())
 	return true
