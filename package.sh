@@ -9,7 +9,8 @@ run_checked() {
   if grep -E 'SCRIPT ERROR|^ERROR:|^FAIL ' build/latest.log; then exit 1; fi
 }
 run_checked --import
-run_checked --quit-after 12
+# Give startup audio time to settle before testing shutdown.
+run_checked --quit-after 120
 if [ "${SKIP_TESTS:-0}" != 1 ]; then
   for suite in tests/run_*tests.tscn; do
     echo "$suite"
