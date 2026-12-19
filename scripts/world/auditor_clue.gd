@@ -73,6 +73,9 @@ func interact(_player) -> void:
 	if first:
 		GameState.bump_stat(&"clues_found")
 		read.emit(area)
+		var total := get_tree().get_nodes_in_group("auditor_clues").size()
+		if GameState.get_stat(&"clues_found") >= total:
+			Prop.say("That's the last of R.'s cards. Stay away from the clock at the end of the Assembly walkway.")
 
 
 ## A note pinned over the screen while you read it. Any key or a few seconds closes it.
@@ -102,7 +105,7 @@ class ClueNote extends CanvasLayer:
 		var box := VBoxContainer.new()
 		paper.add_child(box)
 		var head := Label.new()
-		head.text = "TIME CARD  -  NAME: R." + ("" if first else "   (read)")
+		head.text = "TIME CARD    /    R.    /    AUDITOR" + ("" if first else "   (read)")
 		head.add_theme_font_size_override("font_size", 9)
 		head.add_theme_color_override("font_color", Color(0.35, 0.3, 0.22))
 		box.add_child(head)
@@ -115,7 +118,7 @@ class ClueNote extends CanvasLayer:
 		box.add_child(body)
 		var found := int(GameState.get_stat(&"clues_found"))
 		var foot := Label.new()
-		foot.text = "Cards found: %d" % found
+		foot.text = "Cards found   %d / %d" % [found + int(first), get_tree().get_nodes_in_group("auditor_clues").size()]
 		foot.add_theme_font_size_override("font_size", 9)
 		foot.add_theme_color_override("font_color", Color(0.35, 0.3, 0.22))
 		box.add_child(foot)

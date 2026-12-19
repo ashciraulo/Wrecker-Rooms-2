@@ -77,33 +77,17 @@ func reveal() -> void:
 	if GameState.flags.get("assembly.revealed", false):
 		return
 	GameState.flags["assembly.revealed"] = true
-	var line: AssemblyLine = assembly.line
-	line.set_process(false)
-	_arms_look(true)
-	var env: Environment = assembly.env
-	var old := {}
-	if env:
-		old = {"ambient": env.ambient_light_color, "fog": env.fog_light_color}
-		var tw := create_tween().set_parallel(true)
-		tw.tween_property(env, "ambient_light_color", Color(0.5, 0.08, 0.05), 3.0)
-		tw.tween_property(env, "fog_light_color", Color(0.25, 0.03, 0.02), 3.0)
-	var swell := HorrorSounds.play_2d(&"dread_swell", -10.0)
-	Prop.event("as_reveal")
-	if Prop.is_speaking():
-		await Prop.queue_finished
+	GameState.flags["said.as_quota_4_done"] = true
+	var view: EndingScreen = assembly.finale.screen
+	var subject: Car = assembly.head_car()
+	if is_instance_valid(subject) and subject.def.id != &"speaker_box":
+		assembly.finale.inspect(subject, Prop.lines["as_reveal"])
 	else:
-		await get_tree().create_timer(3.0).timeout
-	_arms_look(false)
-	line.set_process(true)
-	if swell and is_instance_valid(swell):
-		swell.queue_free()
-	if env and not old.is_empty():
-		var tw2 := create_tween().set_parallel(true)
-		tw2.tween_property(env, "ambient_light_color", old.ambient, 4.0)
-		tw2.tween_property(env, "fog_light_color", old.fog, 4.0)
+		view.stage(assembly.workshop,assembly,Vector3(2,3,5),Vector3(0,1,0),Prop.lines["as_reveal"])
+	HorrorSounds.play_2d(&"dread_swell",-10)
 
 
-# --- Scares ---------------------------------------------------------------------------------
+# --- Scares# --- Scares ---------------------------------------------------------------------------------
 
 ## The line stops. The hum cuts out. Nothing moves for a few seconds. Then it carries on.
 func _line_stops() -> bool:
@@ -193,7 +177,7 @@ func _auditor_glimpse() -> bool:
 		return false
 	var p: Node3D = player()
 	var options: Array = []
-	var near = ScareSpot.near_view(p, &"assembly", 6.5, 14.0, 0.68, 0.94, _rng)
+	var near = ScareSpot.near_view(p, &"assembly", 4.8, 10.0, 0.87, 0.985, _rng)
 	if near != null:
 		options.append(near)
 	else:
@@ -212,13 +196,7 @@ func _auditor_glimpse() -> bool:
 	var flat := Vector3(p.global_position.x, at.y, p.global_position.z)
 	if flat.distance_to(at) > 0.1:
 		fig.look_at(flat, Vector3.UP)
-	var black := Greybox.mat(Color(0.03, 0.03, 0.035), 0.0, false)
-	Art.box(fig, Vector3(0, 1.05, 0), Vector3(0.5, 1.1, 0.25), black)
-	Art.box(fig, Vector3(0, 1.85, 0), Vector3(0.26, 0.32, 0.24), black)
-	Art.box(fig, Vector3(0, 1.4, 0.13), Vector3(0.08, 0.3, 0.01), Greybox.mat(Color(0.12, 0.25, 0.6), 0.0, false))  # a lanyard
-	for sx in [-0.14, 0.14]:
-		Art.box(fig, Vector3(sx, 0.25, 0), Vector3(0.12, 0.5, 0.12), black)
-		Art.box(fig, Vector3(sx * 2.2, 0.95, 0), Vector3(0.1, 1.0, 0.1), black)
+	preload("res://scripts/visual/figures.gd").auditor(fig)
 	var start := p.global_position
 	var seen := [0.0, 0.0]
 	var watch := Timer.new()
@@ -233,6 +211,6 @@ func _auditor_glimpse() -> bool:
 		seen[1] += 0.1
 		if view_dot(fig.global_position + Vector3.UP * 1.4) > 0.97:
 			seen[0] += 0.1
-		if seen[0] >= 1.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
+		if seen[0] >= 3.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
 			fig.queue_free())
 	return true

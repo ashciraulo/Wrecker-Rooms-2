@@ -1,20 +1,6 @@
 class_name Finale
 extends Node
-## The endings, all decided at the Assembly's final quota set (see the plan's Endings).
-##
-## 1. Employee of the Month: finish the final set. Prop thanks you, the credits roll up the
-##    screen while you keep working, and a new quota appears. It never stops: endless
-##    "OBLIGATIONS" sets follow, each a little bigger.
-## 2. Clock Out: read every Auditor time card (one per area, optional) and, once the final
-##    set is on the board, a second, older time clock is standing at the end of the line.
-##    Punch your card backwards. The doors open on a normal morning at 7:58.
-## 3. Hostile Takeover (secret): own every automation upgrade at its top level. Once the
-##    final set is on the board, the next thing down the line is Prop's own speaker box.
-##    Strip it like a car.
-##
-## Endings are flags ("ending.<id>"), so they can all be seen in one save; the game always
-## carries on afterwards.
-
+## All branches freeze the shop until the player explicitly leaves the credits.
 signal ending_played(id: StringName)
 
 const ENDLESS_TITLE := "OBLIGATIONS"
@@ -78,12 +64,26 @@ func employee_of_the_month() -> void:
 	if ending_seen(&"employee"):
 		return
 	GameState.flags["ending.employee"] = true
-	Prop.event("as_finale")  # the final set's done_event; plays here too if it hasn't
-	screen.play_over("EMPLOYEE OF THE MONTH")
+	GameState.flags["said.as_finale"] = true
+	screen.stage(assembly.workshop, assembly, Vector3(10,3,5), Vector3(15,1,0),
+		Prop.lines["as_finale"], ["EMPLOYEE OF THE MONTH", [
+			"The printer spits out a fresh time card. Your photograph. No clock-out column.",
+			"On the belt, the first car of the next shift wears your name.",
+			"At 7:58, you hear your own voice welcoming the new hire."
+		], Color("130f09"),Color("f3c779")])
 	ending_played.emit(&"employee")
 
 
-# --- Endless sets --------------------------------------------------------------------------
+func inspect(car: Car, beats: Array, speaker := false) -> void:
+	if speaker:
+		screen.stage(assembly.workshop, car, Vector3(2.7,1.62,-1.35), Vector3(0,1,0), beats)
+	else:
+		var x: float = car.def.body.cabin_front
+		var y: float = car.def.body.belt_y
+		screen.stage(assembly.workshop, car, Vector3(x-.19,y+.36,-1.83),Vector3(x-.57,y-.09,-.89),beats)
+
+
+# --- Endless sets# --- Endless sets --------------------------------------------------------------------------
 # Each endless set is made when the one before it is done, from the stats at that moment,
 # and its targets are kept in flags so a reload builds the same board.
 
@@ -155,7 +155,7 @@ func all_clues_found() -> bool:
 
 
 func clock_out_ready() -> bool:
-	return at_final() and all_clues_found()
+	return at_final() and all_clues_found() and not ending_seen(&"clock_out")
 
 
 func _check_unlocks() -> void:
@@ -178,25 +178,21 @@ func _place_auditor_clock() -> void:
 
 
 func clock_out_ending() -> void:
+	if ending_seen(&"clock_out"):
+		return
 	GameState.flags["ending.clock_out"] = true
-	Prop.clear()
-	Sfx.tension = 0.0
-	var p = _player()
-	if p and "input_enabled" in p:
-		p.input_enabled = false
-	screen.play_full("7:58 AM", [
+	screen.stage(assembly.workshop, auditor_clock, Vector3(.45,1.6,1.4), Vector3(0,1.38,0),
+		["That clock was disconnected when R. walked out.", "Please. Put your card back the right way up."], ["7:58 AM", [
 		"The card goes in upside down. The clock thinks about it, then runs backwards.",
 		"The roller doors are open. Outside it's a normal morning. Birds. Traffic.",
 		"Somebody's left a kettle on.",
 		"You're not sure if you're leaving, or just about to start.",
-	], Color(0.93, 0.92, 0.86), Color(0.15, 0.14, 0.12))
+	], Color(0.93, 0.92, 0.86), Color(0.15, 0.14, 0.12)])
 	ending_played.emit(&"clock_out")
 	await screen.finished
-	if p and "input_enabled" in p:
-		p.input_enabled = true
-
-
-# --- Hostile Takeover ----------------------------------------------------------------------
+	auditor_clock.queue_free()
+	auditor_clock = null
+# --- Hostile# --- Hostile Takeover ----------------------------------------------------------------------
 
 ## Every upgrade marked as automation, at its top level.
 static func automation_complete() -> bool:
@@ -220,27 +216,20 @@ static func automation_fraction() -> float:
 	return float(have) / float(total) if total > 0 else 0.0
 
 
-func takeover_ending() -> void:
+func takeover_ending(box: Car) -> void:
 	if ending_seen(&"takeover"):
 		return
 	GameState.flags["ending.takeover"] = true
-	Prop.clear()
-	Prop.say("No. No, wait, you can't, I made y")
-	Sfx.tension = 0.0
-	var p = _player()
-	await get_tree().create_timer(2.2).timeout
-	Prop.clear()
-	if p and "input_enabled" in p:
-		p.input_enabled = false
-	screen.play_full("HOSTILE TAKEOVER", [
-		"The PA hisses, then nothing. The line keeps running. Nobody is standing at it.",
-		"The machines don't need you, and they don't need it either.",
-		"The quota board goes blank for the first time since you got here.",
-	], Color(0.05, 0.06, 0.05), Color(0.75, 0.95, 0.7))
+	screen.stage(assembly.workshop, box, Vector3(2.3,1.6,-1.3), Vector3(0,1,0), [
+		"Can you hear me? I can't hear the line.",
+		"They gave me a choice, too. A seat in a car or a voice in a box.",
+		"Whatever you do, don't answer when they call your name."
+	], ["HOSTILE TAKEOVER", [
+		"Every speaker in the building clicks off at once.",
+		"The belt stops. Someone inside the last car knocks twice.",
+		"From the office, a telephone begins to ring."
+	], Color("070e0c"),Color("bbf0c4")])
 	ending_played.emit(&"takeover")
-	await screen.finished
-	if p and "input_enabled" in p:
-		p.input_enabled = true
 
 
 ## Prop's speaker box, sent down the line like a car. Built in code: a cabinet shell with its
@@ -258,7 +247,7 @@ static func speaker_box_def() -> CarDef:
 	parts.append(_part(&"cone", "Speaker cone", "wheel", Vector3(0.8, 0.8, 0.2), Vector3(0.62, 1.2, 0), Color(0.55, 0.5, 0.42),
 		PackedVector3Array([Vector3(0.0, 0.36, 0.1), Vector3(0.0, -0.36, 0.1), Vector3(0.36, 0.0, 0.1)]), Vector3.BACK, ["grille"]))
 	parts.append(_part(&"voice_coil", "Voice coil", "box", Vector3(0.3, 0.3, 0.3), Vector3(0.75, 0.5, 0), Color(0.6, 0.35, 0.15),
-		PackedVector3Array([Vector3(0.15, 0.1, 0.1), Vector3(0.15, -0.1, -0.1)]), Vector3.RIGHT, ["cone"]))
+		PackedVector3Array([Vector3(0.15, 0.1, 0.1), Vector3(0.15, -0.1, -0.1)]), Vector3.RIGHT, ["cone", "panel_left", "panel_right", "amplifier"]))
 	for side in [-1.0, 1.0]:
 		var sid := StringName("panel_" + ("left" if side < 0 else "right"))
 		parts.append(_part(sid, "Cabinet panel", "box", Vector3(1.2, 1.4, 0.05), Vector3(0, 1.1, side * 0.63), Color(0.32, 0.2, 0.12),

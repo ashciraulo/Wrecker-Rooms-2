@@ -29,6 +29,7 @@ func _run() -> void:
 		gs.reset()
 		failed_reasons.clear()
 		await call(t)
+	await get_tree().create_timer(1.5).timeout
 	print("\n%d undercroft checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

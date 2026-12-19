@@ -1,4 +1,9 @@
 {
+	"auditor_intro": [
+		"The one in the pale coat? That's the Auditor. R. used to work your station.",
+		"Tried to clock out backwards. Now he counts the people who never left.",
+		"If you find his time cards, leave them where they are. Especially the one about the other clock."
+	],
 	"_comment": "Prop's PA lines for the Workshop. Each key is an event; lines play in order. Text only for now.",
 	"intro": [
 		"Morning! You must be the new hire. Welcome to the workshop.",

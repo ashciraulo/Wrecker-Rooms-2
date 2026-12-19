@@ -178,13 +178,10 @@ func _slab(x0: float, x1: float, z0: float, z1: float, floor_mat: Material, room
 
 
 func _wall(center: Vector3, size: Vector3, tiled := false) -> void:
-	Art.solid(self, center, size, _mat("tile_wall") if tiled else _mat("wall"))
-	# The green lower band only on pieces that reach the floor: never across a doorway
-	# under a lintel.
-	if not tiled and center.y - size.y / 2.0 < 0.05:
-		var band := size + Vector3(0.04 if size.x < 1.0 else 0.0, 0, 0.04 if size.z < 1.0 else 0.0)
-		band.y = 1.1
-		Art.box(self, Vector3(center.x, 0.55, center.z), band, _mat("wall_low"))
+	if not tiled and center.y - size.y / 2.0 < 0.05 and size.y > 1.1:
+		Art.banded(self, center, size, _mat("wall"), _mat("wall_low"), 1.1)
+	else:
+		Art.solid(self, center, size, _mat("tile_wall") if tiled else _mat("wall"))
 
 
 ## A wall along Z at x, from z0 to z1, with doorways (z centres) cut in it.

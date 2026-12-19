@@ -127,7 +127,7 @@ func _yard_glimpse() -> bool:
 	var p: Node3D = workshop.player
 	var options: Array = []
 	# Near the player first, at the edge of their view; the far stacks only if nowhere's free.
-	var near = ScareSpot.near_view(p, &"back_lot", 6.5, 14.0, 0.68, 0.94, _rng)
+	var near = ScareSpot.near_view(p, &"back_lot", 4.8, 10.0, 0.87, 0.985, _rng)
 	if near != null:
 		options.append(near)
 	else:
@@ -146,12 +146,7 @@ func _yard_glimpse() -> bool:
 	var flat := Vector3(p.global_position.x, at.y, p.global_position.z)
 	if flat.distance_to(at) > 0.1:
 		fig.look_at(flat, Vector3.UP)
-	var black := Greybox.mat(Color(0.03, 0.03, 0.035), 0.0, false)
-	Art.box(fig, Vector3(0, 1.05, 0), Vector3(0.5, 1.1, 0.25), black)   # body, too thin
-	Art.box(fig, Vector3(0, 1.85, 0), Vector3(0.26, 0.32, 0.24), black)  # head
-	for sx in [-0.14, 0.14]:
-		Art.box(fig, Vector3(sx, 0.25, 0), Vector3(0.12, 0.5, 0.12), black)  # legs
-		Art.box(fig, Vector3(sx * 2.2, 0.95, 0), Vector3(0.1, 1.0, 0.1), black)  # arms, too long
+	preload("res://scripts/visual/figures.gd").auditor(fig)
 	var start := p.global_position
 	var watch := Timer.new()
 	watch.wait_time = 0.1
@@ -166,7 +161,7 @@ func _yard_glimpse() -> bool:
 		seen[1] += 0.1
 		if _view_dot(fig.global_position + Vector3.UP * 1.4) > 0.97:
 			seen[0] += 0.1
-		if seen[0] >= 1.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
+		if seen[0] >= 3.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
 			fig.queue_free())
 	return true
 

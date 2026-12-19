@@ -157,10 +157,7 @@ func _build_hall() -> void:
 	for w in [[Vector3(0, H / 2, -D - 0.1), Vector3(W * 2, H, 0.2)], [Vector3(0, H / 2, D + 0.1), Vector3(W * 2, H, 0.2)],
 			[Vector3(-W - 0.1, H / 2, 0), Vector3(0.2, H, D * 2)], [Vector3(W + 0.1, H / 2, -D + north / 2), Vector3(0.2, H, north)],
 			[Vector3(W + 0.1, H / 2, D - south / 2), Vector3(0.2, H, south)]]:
-		Art.solid(self, w[0], w[1], _mat("wall"))
-		var band: Vector3 = w[1] + Vector3(0.04, 0, 0.04)
-		band.y = 1.2
-		Art.box(self, Vector3(w[0].x, 0.6, w[0].z), band, _mat("wall_low"))
+		Art.banded(self, w[0], w[1], _mat("wall"), _mat("wall_low"), 1.2)
 	# Roof beams across the hall, and the roller doors at the north end of each lane, where
 	# the cars would leave if they ever left.
 	for z in range(-15, 17, 5):

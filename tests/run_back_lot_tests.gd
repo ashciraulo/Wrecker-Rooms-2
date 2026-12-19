@@ -375,11 +375,12 @@ func test_yard_gofer() -> void:
 	check(gs.get_stat(&"gofer_deliveries") == 1, "the Yard Gofer delivered a part (got %d)" % gs.get_stat(&"gofer_deliveries"))
 	check(gs.get_stat(&"yard_earned") == bumper_value, "the yard's part first, credited to the yard (yard earnings %d)" % gs.get_stat(&"yard_earned"))
 	check(is_instance_valid(far) and not far.consumed, "the Workshop's part waited")
-	for i in 2000:
+	ws.player.global_position = Vector3(0,.05,4)
+	for i in 2400:
 		await get_tree().physics_frame
-		if gs.get_stat(&"gofer_deliveries") >= 2:
+		if ws.area_at(yard[0].global_position) == &"back_lot":
 			break
-	check(gs.get_stat(&"gofer_deliveries") == 2, "then it helped out in the Workshop")
+	check(gs.get_stat(&"gofer_deliveries") == 1 and ws.area_at(yard[0].global_position) == &"back_lot", "returns to the latest floor even after the player leaves")
 	gs.shift_active = false
 	# Out of the office door and straight over to the car: no detour past it and back.
 	var from := bl.to_global(BackLot.OFFICE_DOOR_IN + Vector3(2.0, 0, 0))

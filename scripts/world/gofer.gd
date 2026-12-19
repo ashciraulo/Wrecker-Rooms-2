@@ -19,6 +19,7 @@ var workshop: Node3D
 ## Where it waits between shifts (in the Workshop).
 var home: Vector3
 var role := ""
+var _index := 0
 var _car: Car
 var _bolt: Bolt
 var _dock := Vector3.ZERO
@@ -59,6 +60,7 @@ func _ready() -> void:
 
 
 func configure(index: int, assignment: String) -> void:
+	_index = index
 	if role == assignment:
 		return
 	if state == State.STRIP:
@@ -91,7 +93,7 @@ func speed() -> float:
 
 
 func _physics_process(delta: float) -> void:
-	# Gofers only work during a shift; between shifts they head home and wait.
+	# Park on the working floor while waiting for the next vehicle.
 	if not GameState.shift_active and state == State.IDLE:
 		_drive(delta)
 		return
@@ -99,8 +101,7 @@ func _physics_process(delta: float) -> void:
 		State.STRIP:
 			_strip(delta)
 		State.IDLE:
-			# Keep driving home between looks for work. (Before, it only moved one
-			# frame every half second, so it looked stuck by the Chute.)
+			# Continue to the staging point while looking for work.
 			_drive(delta)
 			_think -= delta
 			if _think <= 0.0:
@@ -121,14 +122,42 @@ func _physics_process(delta: float) -> void:
 func _go_idle() -> void:
 	state = State.IDLE
 	_think = 0.2
-	_set_path(home)
+	_path.clear()
+	_wait_on_site()
+
+
+func _latest() -> StringName:
+	var id := &"workshop"
+	if workshop is Workshop:
+		# Passages are registered in campaign order.
+		for key in workshop.passages:
+			if not workshop.passages[key].near_door.is_locked():
+				id = key
+	return id
+
+
+func _wait_on_site() -> void:
+	if not _path.is_empty():
+		return
+	var id := _latest()
+	if id == &"workshop" or not GameState.shift_active:
+		if global_position.distance_to(home) > REACH:
+			_set_path(home)
+	elif _area_of(global_position) != id:
+		var room: Node3D = workshop.gofer_net.area_node(id)
+		var pos: Vector3 = BackLot.ARRIVE_POS if room is BackLot else room.arrive_pos
+		var offset := Vector3.RIGHT.rotated(Vector3.UP, _index * 2.4) * (1 + _index % 3 * .45)
+		var dest := room.to_global(pos + offset)
+		_set_path(dest if workshop.gofer_net.reachable(dest) else room.to_global(pos))
 
 
 func _find_work() -> void:
 	if role == "Wreck":
 		_find_car()
+		if state == State.IDLE:
+			_wait_on_site()
 		return
-	var priority: StringName = workshop.player_area() if workshop is Workshop else &"workshop"
+	var priority: StringName = _latest()
 	var best: Part = null
 	var best_cost := INF
 	var here: StringName = _area_of(global_position)
@@ -139,7 +168,7 @@ func _find_work() -> void:
 		var there: StringName = _area_of(p.global_position)
 		var cost := global_position.distance_to(p.global_position)
 		if there != priority:
-			cost += 1800.0  # clear the active floor first
+			continue
 		if there != here:
 			cost += 60.0  # then whatever's closest to hand
 		if p.def.weight == PartDef.Weight.HEAVY:
@@ -152,8 +181,8 @@ func _find_work() -> void:
 		best.set_meta(&"claimed_by", self)
 		state = State.FETCH
 		_set_path(best.global_position)
-	elif _path.is_empty() and Vector2(global_position.x - home.x, global_position.z - home.z).length() > REACH:
-		_set_path(home)
+	else:
+		_wait_on_site()
 
 
 func _area_of(pos: Vector3) -> StringName:
@@ -181,6 +210,8 @@ func can_fetch(p: Part) -> bool:
 
 func _target_valid() -> bool:
 	if target == null or not is_instance_valid(target) or target.held or target.consumed:
+		return false
+	if _area_of(target.global_position) != _latest():
 		return false
 	if _path.is_empty():
 		return true
@@ -324,6 +355,8 @@ func _next_bolt(car: Car) -> Bolt:
 		for b in part.remaining_bolts():
 			if b.needs_tool() != &"":
 				continue
+			if workshop.gofers.any(func(g): return g != self and g._bolt == b):
+				continue
 			var d := global_position.distance_squared_to(b.global_position)
 			if d < distance:
 				best = b
@@ -332,14 +365,7 @@ func _next_bolt(car: Car) -> Bolt:
 
 
 func _find_car() -> void:
-	var active: StringName = workshop.player_area()
-	var rooms: Array = [&"workshop"]
-	for id in workshop.passages:
-		if not workshop.passages[id].near_door.is_locked():
-			rooms.push_front(id)
-	if active in rooms:
-		rooms.erase(active)
-		rooms.push_front(active)
+	var rooms := [_latest()]
 	var backlog := {}
 	for item in get_tree().get_nodes_in_group(&"loose_parts"):
 		var room_id := _area_of(item.global_position)
@@ -354,30 +380,28 @@ func _find_car() -> void:
 			var car: Car = room.cars[i]
 			if not is_instance_valid(car) or car.is_crushed or not car.visible or car.def.id == &"speaker_box":
 				continue
-			if car.has_meta("mechanic") and is_instance_valid(car.get_meta("mechanic")):
-				continue
 			if room is WreckArea and car.position.distance_to(room.bays[i].pos) > .06:
 				continue
 			if absf(car.global_position.y) > .25:
 				continue
 			if not car.parts.is_empty() and not _next_bolt(car):
 				continue
-			for side in [-1, 1]:
-				var dock := car.to_global(Vector3(0,0,side * 1.78))
-				if not workshop.gofer_net.reachable(dock):
-					continue
-				_car = car
-				car.set_meta("mechanic", self)
-				_start_pos = car.global_position
-				_dock = dock
-				_set_path(dock)
-				state = State.STRIP
-				return
+			for x in [0.0, -1.05, 1.05]:
+				for side in [-1, 1]:
+					var dock := car.to_global(Vector3(x,0,side * 1.78))
+					if not workshop.gofer_net.reachable(dock):
+						continue
+					if workshop.gofers.any(func(g): return g != self and g._car == car and g._dock.distance_to(dock) < .7):
+						continue
+					_car = car
+					_start_pos = car.global_position
+					_dock = dock
+					_set_path(dock)
+					state = State.STRIP
+					return
 
 
 func _leave_car() -> void:
-	if is_instance_valid(_car) and _car.get_meta("mechanic", null) == self:
-		_car.remove_meta("mechanic")
 	_car = null
 	_bolt = null
 	_empty_time = 0
@@ -388,7 +412,7 @@ func _leave_car() -> void:
 func _strip(delta: float) -> void:
 	if not GameState.shift_active:
 		return
-	if not is_instance_valid(_car) or _car.is_crushed or _car.global_position.distance_to(_start_pos) > .12:
+	if not is_instance_valid(_car) or _area_of(_start_pos) != _latest() or _car.is_crushed or _car.global_position.distance_to(_start_pos) > .12:
 		_leave_car()
 		return
 	if not _drive(delta):

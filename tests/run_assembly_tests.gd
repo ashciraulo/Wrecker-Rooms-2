@@ -504,7 +504,9 @@ func test_reveal() -> void:
 	GameState.quota_set_completed.emit(fi - 1)
 	await _wait(0.2)
 	check(GameState.flags.get("assembly.revealed", false), "finishing the second-to-last set plays the reveal")
-	await _wait(3.5)
+	check(get_tree().paused, "reveal pauses the line")
+	_asm(ws).finale.screen._close()
+	await _wait(1.5)
 	check(_asm(ws).line.is_processing(), "the line starts again after")
 	await _free(ws)
 
@@ -524,10 +526,20 @@ func test_employee_of_the_month() -> void:
 			GameState.bump_stat(StringName(t.stat), 1)
 	await get_tree().process_frame
 	check(Finale.ending_seen(&"employee"), "finishing the final set is Employee of the Month")
-	check(a.finale.screen.visible, "the credits roll over the game")
+	check(a.finale.screen.visible, "full ending visible")
 	check(GameState.current_quota().get("endless", false), "and a new obligation is on the board")
-	check(ws.player.input_enabled, "you keep working while they roll")
+	check(not ws.player.input_enabled and get_tree().paused, "final words stop play")
+	var left := GameState.shift_time_left
+	var screen := a.finale.screen
+	while screen._caption.visible:
+		screen._next_beat()
+	check(screen.is_showing and not screen._scroll,"epilogue precedes the credits")
+	await _wait(.3)
+	check(GameState.shift_time_left == left and get_tree().paused,"clock stays frozen during epilogue")
 	a.finale.screen.skip()
+	a.finale.screen._close()
+	await _wait(1.5)
+	check(not get_tree().paused and ws.player.input_enabled,"resume after credits")
 	await _free(ws)
 
 
@@ -573,10 +585,14 @@ func test_takeover_ending() -> void:
 			box = c
 	check(box != null, "the speaker box is on the line")
 	if box:
+		check(not a.send(box), "SEND cannot bypass the speaker scene")
 		for arm in a.arms:
 			arm.set_physics_process(false)
 		await _strip(box)
 		await _wait(2.5)
 		check(Finale.ending_seen(&"takeover"), "stripping it is the Hostile Takeover")
 	a.finale.screen.skip()
+	a.finale.screen._close()
+	await _wait(1.5)
+	check(not get_tree().paused and ws.player.input_enabled,"resume after credits")
 	await _free(ws)

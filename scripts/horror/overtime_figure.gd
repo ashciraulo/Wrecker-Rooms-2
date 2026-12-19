@@ -21,36 +21,15 @@ var age := 0.0
 
 var _step_dist := 0.0
 var _body: Node3D
+var _limbs: Array[Node3D]
+var _stride := 0.0
 var _eye_light: OmniLight3D
 
 
 func _ready() -> void:
 	_body = Node3D.new()
 	add_child(_body)
-	var overalls := Greybox.mat(Color(0.05, 0.055, 0.06), 0.0, true)
-	var vest := Greybox.mat(Color(0.32, 0.36, 0.06), 0.04, false)
-	var skin := Greybox.mat(Color(0.28, 0.25, 0.22), 0.0, true)
-	var card := Greybox.mat(Color(0.5, 0.48, 0.42), 0.0, false)
-	# Legs, long and close together.
-	for x in [-0.1, 0.1]:
-		Art.box(_body, Vector3(x, 0.55, 0), Vector3(0.13, 1.1, 0.15), overalls)
-		Art.box(_body, Vector3(x, 0.04, -0.05), Vector3(0.14, 0.08, 0.26), Greybox.mat(Color(0.03, 0.03, 0.03)))
-	# Torso and the vest over it, with two reflective strips.
-	Art.box(_body, Vector3(0, 1.45, 0), Vector3(0.42, 0.75, 0.22), overalls)
-	Art.box(_body, Vector3(0, 1.48, -0.005), Vector3(0.44, 0.6, 0.235), vest)
-	for y in [1.32, 1.6]:
-		Art.box(_body, Vector3(0, y, -0.125), Vector3(0.45, 0.04, 0.01), Greybox.mat(Color(0.6, 0.6, 0.55), 0.15, false))
-	# Arms that hang past the knees.
-	for x in [-0.27, 0.27]:
-		Art.box(_body, Vector3(x, 1.12, 0), Vector3(0.1, 1.05, 0.12), overalls)
-		Art.box(_body, Vector3(x, 0.52, 0), Vector3(0.09, 0.2, 0.1), skin)
-	# Neck and a head that is a blank time card, punched where the eyes should be.
-	Art.box(_body, Vector3(0, 1.9, 0), Vector3(0.09, 0.14, 0.09), skin)
-	Art.box(_body, Vector3(0, 2.1, 0), Vector3(0.26, 0.34, 0.03), card)
-	for x in [-0.055, 0.055]:
-		Art.box(_body, Vector3(x, 2.14, -0.02), Vector3(0.035, 0.025, 0.01), Greybox.mat(Color(1.0, 0.25, 0.12), 3.0, false))
-	for i in 5:
-		Art.box(_body, Vector3(-0.08 + i * 0.04, 2.0, -0.017), Vector3(0.02, 0.01, 0.005), Greybox.mat(Color(0.2, 0.18, 0.15), 0.0, false))
+	_limbs = preload("res://scripts/visual/figures.gd").overtime(_body)
 	_eye_light = OmniLight3D.new()
 	_eye_light.position = Vector3(0, 2.1, -0.6)
 	_eye_light.light_color = Color(1.0, 0.3, 0.15)
@@ -60,6 +39,12 @@ func _ready() -> void:
 	# Faces -Z like the player; look_at points it at its target.
 	for m in _body.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func stride(step: float) -> void:
+	_stride += step * 3.7
+	for i in 4:
+		_limbs[i].rotation.x = sin(_stride) * (.43 if i % 2 == 0 else -.31) * (1 if i < 2 else -1)
 
 
 func current_speed() -> float:
@@ -81,6 +66,7 @@ func _physics_process(delta: float) -> void:
 	global_position += to / d * step
 	_face(target.global_position)
 	# A slight lurch as it walks.
+	stride(step)
 	_step_dist += step
 	_body.position.y = absf(sin(_step_dist * 2.4)) * 0.05
 	_body.rotation.z = sin(_step_dist * 2.4) * 0.05

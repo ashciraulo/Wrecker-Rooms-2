@@ -249,10 +249,17 @@ func test_arms() -> void:
 	var b := ws.gofers[1]
 	a._find_work()
 	b._find_work()
-	check(is_instance_valid(a._car) and a._car != b._car,"exclusive car claims")
+	check(is_instance_valid(a._car) and a._car == b._car and a._dock != b._dock,"share a car at distinct docks")
 	var car := a._car
 	if is_instance_valid(car):
-		check(car in wb.cars,"priority goes to current floor")
+		check(car in wb.cars,"priority goes to latest floor")
+		for unit in [a,b]:
+			unit._path.clear()
+			unit.global_position = unit._dock
+			unit._strip(.01)
+		check(a._bolt != null and b._bolt != null and a._bolt != b._bolt,"distinct bolts on one car")
+		b._leave_car()
+		check(b._path.is_empty(),"wait beside the next car instead of returning home")
 		for i in 2000:
 			if car.parts.is_empty():
 				break

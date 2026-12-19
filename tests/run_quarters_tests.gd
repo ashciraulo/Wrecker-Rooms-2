@@ -26,6 +26,7 @@ func _run() -> void:
 		gs.reset()
 		failed_reasons.clear()
 		await call(t)
+	await get_tree().create_timer(1.5).timeout
 	print("\n%d checks, %d failed" % [checks, failures])
 	# Let pending audio playback and SceneTree timers finish before teardown.
 	await get_tree().create_timer(2.0, true, false, true).timeout

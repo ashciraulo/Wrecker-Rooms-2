@@ -85,7 +85,7 @@ func _beam_glimpse() -> bool:
 		return false
 	var p := _player()
 	var options: Array = []
-	var near = ScareSpot.near_view(p, &"undercroft", 6.5, 14.0, 0.68, 0.94, _rng, func(q: Vector3) -> bool: return undercroft.is_dark_point(q))
+	var near = ScareSpot.near_view(p, &"undercroft", 4.8, 10.0, 0.87, 0.985, _rng, func(q: Vector3) -> bool: return undercroft.is_dark_point(q))
 	if near != null:
 		options.append(near)
 	for s in ([] if near != null else director.spots_of(&"under_glimpse")):
@@ -111,7 +111,7 @@ func _beam_glimpse() -> bool:
 		seen[1] += 0.1
 		if _view_dot(fig.global_position + Vector3.UP * 1.3) > 0.97:
 			seen[0] += 0.1
-		if seen[0] >= 1.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
+		if seen[0] >= 3.25 or p.global_position.distance_to(start) > 11.0 or seen[1] > 16.0:
 			Sfx.play_3d(&"step", fig.global_position, -6.0, 0.6, 0.05)
 			fig.queue_free())
 	return true
@@ -126,14 +126,7 @@ func _silhouette(at: Vector3) -> Node3D:
 	var flat := Vector3(p.global_position.x, at.y, p.global_position.z)
 	if flat.distance_to(at) > 0.1:
 		fig.look_at(flat, Vector3.UP)
-	var black := Greybox.mat(Color(0.02, 0.02, 0.022), 0.0, false)
-	Art.box(fig, Vector3(0, 1.05, 0), Vector3(0.46, 1.1, 0.24), black)
-	Art.box(fig, Vector3(0, 1.82, 0), Vector3(0.25, 0.3, 0.23), black)
-	for sx in [-0.13, 0.13]:
-		Art.box(fig, Vector3(sx, 0.25, 0), Vector3(0.11, 0.5, 0.11), black)
-		Art.box(fig, Vector3(sx * 2.2, 0.9, 0), Vector3(0.09, 1.05, 0.09), black)
-	# A lanyard: the same one you wear.
-	Art.box(fig, Vector3(0, 1.3, -0.13), Vector3(0.08, 0.11, 0.01), Greybox.mat(Color(0.85, 0.82, 0.7), 0.3, false))
+	preload("res://scripts/visual/figures.gd").auditor(fig)
 	return fig
 
 

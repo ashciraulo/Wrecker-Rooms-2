@@ -100,12 +100,16 @@ static func rust_factor() -> float:
 
 
 func work_factor() -> float:
+	if part and part.def.id == &"voice_coil":
+		return 9.0
 	if rusted:
 		return rust_factor()
 	return GLUE_FACTOR if glued else 1.0
 
 
 func is_workable() -> bool:
+	if part and part.def.id == &"voice_coil" and part.car and not part.car.has_meta("coil_seen"):
+		return false
 	return not removed and part != null and part.attached and part.blocked_by().is_empty()
 
 

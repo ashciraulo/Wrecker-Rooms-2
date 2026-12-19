@@ -1,4 +1,4 @@
-WRECKER ROOMS    /    0.4.5   AFTERHOURS    /    WINDOWS x64
+WRECKER ROOMS    /    0.4.6   THE LINE    /    WINDOWS x64
 Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
 Run the executable. Clock in at the Workshop before starting work.
 
@@ -7,7 +7,8 @@ E interact / pick up / deposit   Q drop   Right mouse throw   Wheel change tool
 Hold E on an empty car to crush it. All parts go to the Workshop Chute.
 Esc menu   F11 fullscreen
 
-Hire Gofers from Items between shifts. Open Fleet to assign a specialist.
+Hire Gofers between shifts. They work the latest unlocked floor.
+Open Fleet to assign a specialist. Wreckers can share a vehicle.
 Courier moves parts. Heavy can lift engines. Warp teleports cargo. Wreck strips cars.
 
 In Staff Quarters, get onto a numbered square and stay still through roll call.

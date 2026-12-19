@@ -184,6 +184,11 @@ func _try_spot(m: Mode, p: Vector3, cam: Vector3, fwd: Vector3) -> Dictionary:
 			# Hidden from the hips to the chest; only the head shows, leaning out or over.
 			if _clear(cam, p + Vector3.UP * 0.8) or _clear(cam, p + Vector3.UP * 1.3):
 				return {}
+			if _clear(cam, head):
+				return {"pos": p, "lean": Vector3.ZERO}
+			# Only lean around cover within arm's reach, never a distant obstruction.
+			if _clear(p + Vector3.UP * 1.3, p + Vector3.UP * 1.3 + (cam-p).normalized()*1.25):
+				return {}
 			var side := Vector3(-(p - cam).z, 0, (p - cam).x).normalized()
 			for lean in [side * 0.45, -side * 0.45, Vector3.ZERO]:
 				if _clear(cam, head + lean):
@@ -316,6 +321,11 @@ func _process(delta: float) -> void:
 	if director and (not director.threats.is_empty() or director.has_failed or not GameState.shift_active or GameState.shift_time_left <= 0.0):
 		_end(&"cancelled")
 		return
+	if mode == Mode.PEEK and lean_side.length() > .01 and state in [&"waiting",&"staring"]:
+		if _clear(_cam_pos(), figure.global_position + Vector3.UP * 1.3):
+			lean_side = Vector3.ZERO
+			figure.set_lean(0)
+			mode = Mode.STAND
 	match state:
 		&"waiting":
 			_wait(delta)
@@ -486,6 +496,7 @@ func _cross(delta: float) -> void:
 ## A slight lurch as it walks, and its footsteps.
 func _lurch(step: float, stride: float, volume_db: float) -> void:
 	_step_dist += step
+	figure.stride(step)
 	figure.set_lean(sin(_step_dist * 2.4) * 0.05)
 	if _step_dist >= stride:
 		_step_dist -= stride

@@ -745,7 +745,11 @@ func test_fleet() -> void:
 	gs.start_shift()
 	check(not gs.fit(0,"Warp"), "role locked on shift")
 	bot.set_physics_process(false)
-	for i in 800:
+	bot._find_work()
+	check(bot.target != engine and bot._latest() == &"assembly","ignores old workshop cargo")
+	engine.global_position = ws.get_area(&"assembly").to_global(Vector3(3,.4,4))
+	bot._path.clear()
+	for i in 2000:
 		bot._physics_process(0.06)
 		if gs.get_stat(&"gofer_deliveries") > 0:
 			break

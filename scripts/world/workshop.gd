@@ -705,13 +705,11 @@ func _wall_piece(c: Vector3, along_x: bool, a: float, b: float, y0: float, y1: f
 	var mid := (a + b) / 2
 	var pos := Vector3(mid, (y0 + y1) / 2, c.z) if along_x else Vector3(c.x, (y0 + y1) / 2, mid)
 	var size := Vector3(b - a, y1 - y0, 0.2) if along_x else Vector3(0.2, y1 - y0, b - a)
-	Art.solid(self, pos, size, wall)
 	if band == null or y0 > 0.0:
+		Art.solid(self, pos, size, wall)
 		return
+	Art.banded(self, pos, size, wall, band, 1.3)
 	var thick := Vector3(0, 0, 0.08) if along_x else Vector3(0.08, 0, 0)
-	var band_size := size + thick
-	band_size.y = 1.3
-	Art.box(self, Vector3(pos.x, 0.65, pos.z), band_size, band)
 	var trim_size := size + thick * 1.5
 	trim_size.y = 0.05
 	Art.box(self, Vector3(pos.x, 1.3, pos.z), trim_size, trim)

@@ -123,8 +123,7 @@ func _build_island() -> void:
 	# A free-standing back panel with the board and the clock on it, the Chute in front.
 	var panel := Art.paint(Color(0.35, 0.36, 0.34), "painted_metal", 2.0)
 	var back_z := ISLAND_Z + 1.65
-	Art.solid(self, Vector3(0, 2.0, back_z), Vector3(14.0, 4.0, 0.25), panel)
-	Art.box(self, Vector3(0, 0.6, back_z - 0.14), Vector3(14.0, 1.2, 0.04), Art.surface("wall_lower"))
+	Art.banded(self, Vector3(0, 2.0, back_z), Vector3(14.0, 4.0, 0.25), panel, Art.surface("wall_lower"), 1.2)
 	Art.box(self, Vector3(0, 4.05, back_z), Vector3(14.4, 0.15, 0.4), Art.surface("steel_dark"))
 	Art.sign_text(self, "ASSEMBLY", Vector3(4.6, 3.55, back_z - 0.14), 0.011, Color(0.88, 0.85, 0.7), 64).rotation.y = PI
 	Art.solid(self, Vector3(0, 0.05, ISLAND_Z), Vector3(14.0, 0.1, 3.4), Art.surface("diamond_plate"))
@@ -196,6 +195,27 @@ func _build_walkway() -> void:
 
 
 func _process(_delta: float) -> void:
+	if player_inside and GameState.shift_active and workshop.player.input_enabled and not finale.screen.visible and GameState.shift_time_left > 0:
+		for car in cars:
+			if not is_instance_valid(car) or car.is_crushed or not car.visible:
+				continue
+			if car.global_position.distance_to(workshop.player.global_position) > 4.5:
+				continue
+			if car.def.id == &"speaker_box" and not GameState.flags.get("assembly.speaker",false):
+				GameState.flags["assembly.speaker"] = true
+				finale.inspect(car, ["Stop the belt. That's my cabinet.", "I can feel your wrench against the grille.",
+					"Take out that last coil and every speaker in this place goes quiet."],true)
+				break
+			if car.def.id == &"speaker_box" and car.parts.size() == 1 and car.has_part(&"voice_coil") and not car.has_meta("coil_seen"):
+				car.set_meta("coil_seen",true)
+				finale.screen.stage(workshop,car,Vector3(1.95,.89,-.37),Vector3(.75,.39,0),
+					["That's my voice you're holding.", "Two screws. Then I'll never have to call another name."])
+				break
+			if car.def.id != &"speaker_box" and not GameState.flags.get("assembly.hands",false):
+				GameState.flags["assembly.hands"] = true
+				finale.inspect(car, ["See the badge? " + str(car.get_meta("name_tag")) + " worked this station.",
+					"Those fingers have been gripping the door since the last bell.", "Leave the wristband on. Payroll needs the number."])
+				break
 	# The far watchers always face the player.
 	if player_inside and workshop.player:
 		var pp := workshop.player.global_position
@@ -281,6 +301,14 @@ func spawn_car(bay: int, kind: StringName = &"", removed: Array = [], color: Var
 	add_child(car)
 	car.position = bays[bay].pos
 	car.build(Finale.speaker_box_def())
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("ffab59")
+	glow.light_energy = 2.1
+	glow.omni_range = 3.1
+	glow.position = Vector3(1.52,1.9,-.71)
+	car.add_child(glow)
+	var plate := Greybox.label(car,"P R O P   /   001",Vector3(0,1.61,-.667),.004,Color("fff7ab"),36,.89)
+	plate.rotation.y = PI
 	car.crushed.connect(_on_car_crushed.bind(bay))
 	cars[bay] = car
 	_on_car_spawned(car, bay)
@@ -323,8 +351,10 @@ func _on_car_crushed(car: Car, _bay: int) -> void:
 func _on_car_stripped(car: Car) -> void:
 	if car.def.id == &"speaker_box":
 		special_stripped.emit(&"speaker_box")
-		finale.takeover_ending()
-		send(car, false)
+		finale.takeover_ending(car)
+		await finale.screen.finished
+		if is_instance_valid(car):
+			send(car, false)
 
 
 ## Sends a car down the belt into the crusher as it is. Parts still on it are lost; the
@@ -332,7 +362,7 @@ func _on_car_stripped(car: Car) -> void:
 func send(car: Car = null, count_as_send := true) -> bool:
 	if car == null:
 		car = head_car()
-	if not _valid(car):
+	if not _valid(car) or (count_as_send and car.def.id == &"speaker_box"):
 		return false
 	var i := cars.find(car)
 	car.is_crushed = true  # no more interaction: it's going
@@ -382,7 +412,7 @@ func _close_gap() -> void:
 	Sfx.play_3d(&"clunk", to_global(Vector3(0, 0.5, 0)), -6.0, 0.6, 0.05)
 	if not _pending_spawn and is_inside_tree():
 		_pending_spawn = true
-		get_tree().create_timer(0.6).timeout.connect(fill)
+		get_tree().create_timer(0.6, false).timeout.connect(fill)
 
 
 ## Fills every empty station from the fog.
