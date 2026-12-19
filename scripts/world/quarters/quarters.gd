@@ -265,7 +265,7 @@ func _build_loop() -> void:
 	_wall_x(END_ROOM.y, -4.0, -CORR)
 	_wall_x(END_ROOM.y, CORR, 4.0)
 	_bunk(Vector3(-2.6, 0, -112.0), PI / 2, true)
-	AuditorClue.place(self, "quarters", "You found the way out of the corridor. Backwards. Everything here works backwards. Prop says you live here now. You don't. Keep walking. R.",
+	AuditorClue.place(self, "quarters",
 		Vector3(0, 1.2, END_ROOM.x + 0.15), 0.0)
 
 

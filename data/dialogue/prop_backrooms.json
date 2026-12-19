@@ -4,8 +4,8 @@
 		"Don't mind that door. It does that. Draughts."
 	],
 	"exit_hall_first": [
-		"Ah, no, no. That's not for you yet.",
-		"You'll see that door at the end of your contract. Not before."
+		"If you can see the bus stop from there, let me know.",
+		"I used to be able to see it from the clock."
 	],
 	"exit_hall_nag": [
 		"Not yet.",
@@ -19,9 +19,9 @@
 	"exit_hall_insist": [
 		"You're still walking. Why are you still walking?",
 		"There's no outside to get to. Not today.",
-		"I'm docking this from your break. You don't get a break. I'm docking it anyway.",
+		"I'm going to have to put this down as a break. I'm sorry.",
 		"Turn around. The Workshop's right behind you. It always is.",
-		"Everybody tries it once. Everybody comes back."
+		"Rob walked for six hours once. Came back with the same cup of tea. Still hot."
 	],
 	"phantom_door": [
 		"That's not a door. Don't push on things that aren't doors."

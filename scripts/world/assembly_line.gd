@@ -16,7 +16,7 @@ const STATIONS := [Vector3(15, 0, 0), Vector3(5, 0, 0)]
 const CAR_COLORS := [Color(0.5, 0.5, 0.48), Color(0.3, 0.32, 0.35), Color(0.45, 0.2, 0.17), Color(0.62, 0.6, 0.55),
 	Color(0.24, 0.3, 0.26), Color(0.4, 0.36, 0.3)]
 ## First names for the tags on the steering wheels. Prop says not to read them.
-const NAMES := ["DAVE", "MARIA", "T. NGUYEN", "SHAZ", "BRIAN", "KEV", "ANA", "R.", "PRIYA", "COL", "JO", "MICK",
+const NAMES := ["DAVE", "MARIA", "T. NGUYEN", "SHAZ", "BRIAN", "KEV", "MARIA S.", "WES", "PRIYA", "COL", "JO", "MICK",
 	"LEANNE", "SAM", "WAYNE", "DEB", "TOMAS", "BEV", "NEW STARTER"]
 
 ## The Assembly; the SEND lever calls area.send().
@@ -74,13 +74,15 @@ func dress_personal(car: Car) -> void:
 	Art.cylinder(deco, Vector3(cf - 0.32, by + 0.02, -0.38), 0.17, 0.03, Art.surface("plastic_dark"), 12, Vector3(0, 0, PI / 2 - 0.4))
 	Art.box(deco, Vector3(cf - 0.34, by - 0.1, -0.38), Vector3(0.01, 0.06, 0.12), Greybox.mat(Color(0.9, 0.9, 0.86), 0.0, false))
 	var tag := Greybox.label(deco, name_text, Vector3(cf - 0.348, by - 0.1, -0.38), 0.0022, Color(0.1, 0.1, 0.4), 32, 0.11)
+	tag.name = "SteeringTag"
 	tag.rotation.y = -PI / 2
 	# Lanyard hanging from the mirror: the same blue one the player's card hangs from.
 	var blue := Greybox.mat(Color(0.12, 0.25, 0.6), 0.0, false)
 	Art.box(deco, Vector3(cf - 0.3, ry - 0.2, 0.0), Vector3(0.01, 0.3, 0.02), blue)
 	Art.box(deco, Vector3(cf - 0.3, ry - 0.38, 0.0), Vector3(0.01, 0.07, 0.05), Greybox.mat(Color(0.95, 0.95, 0.92), 0.0, false))
 	# A mug on the dash, still warm-looking.
-	Art.cylinder(deco, Vector3(cf - 0.2, by + 0.05, 0.4), 0.04, 0.09, Greybox.mat([Color(0.7, 0.2, 0.2), Color(0.9, 0.9, 0.85), Color(0.2, 0.4, 0.6)][_rng.randi() % 3]), 8)
+	var mug := Art.cylinder(deco, Vector3(cf - 0.2, by + 0.05, 0.4), 0.04, 0.09, Greybox.mat([Color(0.7, 0.2, 0.2), Color(0.9, 0.9, 0.85), Color(0.2, 0.4, 0.6)][_rng.randi() % 3]), 8)
+	mug.name = "Mug"
 	car.set_meta(&"name_tag", name_text)
 	# A worker fused into the upholstery. The hand and its clock tag reach
 	# over the window sill, outside the opaque glass even on intact cars.
@@ -96,6 +98,7 @@ func dress_personal(car: Car) -> void:
 	hand.position = Vector3(.04,0,0)
 	Art.box(deco,Vector3(x+.27,by-.084,z-.068),Vector3(.258,.142,.012),cuff)
 	var badge := Greybox.label(deco,name_text,Vector3(x+.27,by-.084,z-.078),.0025,Color.BLACK,32,.231)
+	badge.name = "WristTag"
 	badge.rotation.y = PI
 	var inside := OmniLight3D.new()
 	inside.position = Vector3(.36,.18,.45)
@@ -112,6 +115,19 @@ func dress_personal(car: Car) -> void:
 
 
 # --- Rush --------------------------------------------------------------------------------
+
+## Identify the first car the player actually sees, even if the fleet
+## has already sent the original delivery through the crusher.
+func identify_ana(car: Car) -> void:
+	var personal := car.get_node("Personal")
+	car.set_meta(&"name_tag", "ANA BELL")
+	personal.get_node("SteeringTag").text = "ANA"
+	var badge := personal.get_node("WristTag") as FitLabel3D
+	badge.text = "ANA 0417"
+	badge.refit() # The cutscene pauses processing on this same frame.
+	personal.get_node("SteeringTag").refit()
+	personal.get_node("Mug").material_override = Greybox.mat(Color("ba2318"), .32)
+
 
 func set_rush(on: bool) -> void:
 	rush = on

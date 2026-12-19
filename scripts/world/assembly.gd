@@ -90,7 +90,7 @@ func _build() -> void:
 	_build_island()
 	_build_far_lines()
 	_build_walkway()
-	AuditorClue.place(self, "assembly", "They put my card back in the rack face down so I'd stop looking at it. Turn yours over. Punch it the other way. The clock remembers when you came in. R.",
+	AuditorClue.place(self, "assembly",
 		Vector3(AssemblyLine.CRUSHER_X + 2.61, 1.3, -2.4), PI / 2)
 	finale = Finale.new(self)
 	add_child(finale)
@@ -213,8 +213,10 @@ func _process(_delta: float) -> void:
 				break
 			if car.def.id != &"speaker_box" and not GameState.flags.get("assembly.hands",false):
 				GameState.flags["assembly.hands"] = true
-				finale.inspect(car, ["See the badge? " + str(car.get_meta("name_tag")) + " worked this station.",
-					"Those fingers have been gripping the door since the last bell.", "Leave the wristband on. Payroll needs the number."])
+				line.identify_ana(car)
+				finale.inspect(car, ["Four one seven. Ana Bell. That's her payroll number on the door.",
+					"She used to tap twice when she wanted her dad to stop the van.",
+					"See those fingers? I stood right here and watched her try."])
 				break
 	# The far watchers always face the player.
 	if player_inside and workshop.player:

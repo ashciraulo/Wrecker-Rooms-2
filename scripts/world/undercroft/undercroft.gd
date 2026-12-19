@@ -85,7 +85,7 @@ func _build() -> void:
 	add_hub(UndercroftLayout.HUB_CHUTE, 0.0)
 	_light_hub_props()
 	# The Auditor's note down here: pinned by the mattress at the dark end of the Deep.
-	AuditorClue.place(self, "undercroft", "They docked me for every second at the chargers, so I stopped charging. The torch died on P4. In the dark I could still hear the clock ticking upstairs. Follow the ticking. Punch out and walk. R.",
+	AuditorClue.place(self, "undercroft",
 		Vector3(25.9, 1.25, -16.96), 0.0)
 	torch = UndercroftTorch.new()
 	torch.area = self

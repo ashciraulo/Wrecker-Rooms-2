@@ -164,7 +164,7 @@ func _build() -> void:
 		for c in COLS:
 			_build_cell(Vector2i(c, r))
 	_build_outer_walls()
-	AuditorClue.place(self,"showroom","They polished the serial numbers off the doors. I copied them first. Every one matches a name on my timesheet. R.",
+	AuditorClue.place(self,"showroom",
 		entry_point() + Vector3(-2.0,1.4,-WALL/2-.02),PI)
 	for k in maze.edges:
 		_build_edge(k)

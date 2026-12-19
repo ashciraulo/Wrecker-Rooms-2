@@ -5,9 +5,8 @@
 		"Fresh air! Well. Air."
 	],
 	"enter_back_lot": [
-		"Welcome to the yard. Lovely day for it. It's always a lovely day for it.",
-		"The big cars are out here. Saloons, utes. They've got the good stuff under the bonnet.",
-		"Catalytic converters. Little silver loaves. Bring me those and we'll get on famously."
+		"Watch the crane. Those utes swing a bit on the way in.",
+		"Rob had me stop a whole delivery by the containers. Said he could hear somebody knocking."
 	],
 	"first_yard_car": [
 		"Hear that? The crane's bringing you another. Isn't that thoughtful."
@@ -34,23 +33,20 @@
 		"I've had a word with the crane. It'll hurry. Everybody hurries, eventually."
 	],
 	"bl_quota_1_done": [
-		"Look at you, settling in. The yard suits you.",
-		"I've drawn up some new targets. Same as before, only bigger. Growth!"
+		"I checked the cab myself. Empty. I even had a look in the boot. Don't tell him I did that."
 	],
 	"bl_quota_2_done": [
-		"Wonderful. And since you're doing so well, let's stretch a little.",
-		"Stretch targets. It's a compliment, really. I only stretch the ones I believe in."
+		"Right, that's the yard sheet signed. Oh. Turn it over. They've printed on the back as well."
 	],
 	"bl_quota_3_done": [
-		"Have you counted the stacks out there? Don't. They're not for counting."
+		"Lot four one seven. Could you see if there's a red mug in it? Someone's been asking."
 	],
 	"bl_quota_4_done": [
-		"Nearly there. I can feel it. Can you feel it? You should be able to feel it."
+		"I've had Sales on the phone. Apparently we've sent them a payslip with a delivery. How embarrassing."
 	],
 	"bl_quota_5_done": [
-		"That's the yard done. Well. The yard is never done. But you are, for now.",
-		"Back in the Workshop, there's another door on the left wall. The Showroom. Front of house.",
-		"The key's in the catalogue. Staff price. You're staff. You'll always be staff."
+		"Showroom key's in the catalogue. Left wall of the Workshop.",
+		"If Sales ring, put them straight through to me."
 	],
 	"stretch": [
 		"Lovely. Let's nudge that up a touch."

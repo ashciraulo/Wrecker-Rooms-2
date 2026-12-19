@@ -552,6 +552,7 @@ func test_clock_out_ending() -> void:
 	check(a.finale.auditor_clock == null, "no old clock without the time cards")
 	for c in get_tree().get_nodes_in_group(&"auditor_clues"):
 		c.interact(ws.player)
+		get_tree().root.get_node("NoteReader").dismiss()
 	check(GameState.get_stat(&"clues_found") == a.finale.clue_areas().size(), "each card counts once")
 	check(a.finale.all_clues_found(), "all the cards are read")
 	a.finale._check_unlocks()

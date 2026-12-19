@@ -5,9 +5,8 @@
 		"I'm not angry about the price. I'm disappointed you think it's a lot."
 	],
 	"enter_undercroft": [
-		"The car park. Staff only. You're staff. Only.",
-		"The lights down here cost money, so some of them are off. You've got a torch. I bought you a torch.",
-		"Charge it at the pillars. Charging is a break. Breaks come out of your pay. That's just maths."
+		"Staff parking. Keep your torch charged at the pillars. They dock you for the time you spend there.",
+		"I tried putting it down as maintenance. They took it out of mine."
 	],
 	"torch_intro": [
 		"Keep the torch alive in the dark sections. I'd hate to lose you. The paperwork alone."
@@ -16,7 +15,7 @@
 		"Older cars down here. People leave things in them. Don't keep anything. It's all stock."
 	],
 	"first_belongings": [
-		"A box of someone's things. Into the Chute. They won't be needing it. They said so."
+		"That's somebody's whole locker in a box. I'm supposed to tell you to put it in the Chute."
 	],
 	"section_out_first": [
 		"Hear that buzzing? That bank of lights is going. I'm not paying to fix it.",
@@ -43,7 +42,7 @@
 		"Payslip. Breaks taken: {seconds} seconds. Deducted: ${amount}. You understand."
 	],
 	"payslip_scatter": [
-		"Payslip. Breaks: {seconds} seconds. Parts the Auditor scattered: {parts}. Deducted: ${amount}. Somebody has to pay."
+		"Payslip. Breaks: {seconds} seconds. Parts lost in the dark: {parts}. Deducted: ${amount}. Somebody has to pay."
 	],
 	"level_loop": [
 		"P2? There is no P2. Come back up."
@@ -69,22 +68,20 @@
 		"A Gofer for the dark. They don't need torches. Don't ask how they see."
 	],
 	"uc_quota_1_done": [
-		"Fine. That's fine. I expected more, but it's fine.",
-		"New targets. I've been very patient with you."
+		"Keep the lid on the next one. It's easier if the pictures stay face down."
 	],
 	"uc_quota_2_done": [
-		"You know what I gave up to keep this place open for you? No. You never ask."
+		"I checked Ana's last slip. Thirty seconds late to the clock. I told her we had time for one more car."
 	],
 	"uc_quota_3_done": [
-		"Have you noticed the cars down here are older? They've been waiting. Like me."
+		"When the lights went out, I called her name until the microphone got hot."
 	],
 	"uc_quota_4_done": [
-		"You owe me more than you've made. Don't look at the numbers. Look at me."
+		"I found out where they sent her. I've been trying to work out how to tell Rob."
 	],
 	"uc_quota_5_done": [
-		"That's the Undercroft cleared. I suppose you want thanking.",
-		"The building has insides, you know. Pipes. Someone has to look after them.",
-		"The Pipeworks key is in the catalogue. Right wall of the Workshop, near the front. You'll hear it before you see it."
+		"Pipeworks key's in the catalogue. Right wall of the Workshop, near the front.",
+		"Rob went up the long hall to the boiler room. He said he could hear her through the pipes."
 	],
 	"uc_stretch_1": [
 		"Oh, you made it. I've moved it. Don't sulk. Sulking is a break."

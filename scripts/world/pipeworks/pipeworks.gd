@@ -275,7 +275,7 @@ func _build_long_way() -> void:
 	Art.box(self, rc + Vector3(0, HEIGHT + 0.1, 0), Vector3(8.0, 0.2, 8.0), _mat("ceiling"))
 	Art.cylinder(self, rc + Vector3(0, 1.4, -1.6), 1.3, 2.8, _mat("boiler"), 14)
 	_bulb(rc + Vector3(2.0, HEIGHT - 0.3, 2.0))
-	AuditorClue.place(self, "pipeworks", "This corridor was ten steps long the first time. Prop says it always was. Count your steps. Write them down. Prop can't change what you write. R.",
+	AuditorClue.place(self, "pipeworks",
 		rc + Vector3(3.95, 1.3, 0.0), -PI / 2)
 
 

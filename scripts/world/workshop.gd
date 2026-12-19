@@ -796,6 +796,11 @@ func _build_props() -> void:
 	add_child(clock)
 	clock.position = Vector3(1.8, 1.45, D - 0.02)
 	clock.rotation.y = PI
+	var notice := WorkshopProps.MissingNotice.new()
+	notice.name = "MissingNotice"
+	clock.add_child(notice)
+	notice.position = Vector3(.69,.12,.045)
+	notice.rotation.z = -.045
 	var rack := Art.paint(Color(0.55, 0.5, 0.38), "painted_metal", 4.0)
 	Art.box(self, Vector3(2.4, 1.3, D - 0.05), Vector3(0.35, 0.8, 0.06), rack)
 	for i in 5:
@@ -876,7 +881,7 @@ func _build_props() -> void:
 	# A rolling tool chest against the right wall.
 	_tool_chest(Vector3(W - 0.4, 0, -2.6))
 	# The Auditor's first time card, low on the back wall by the left roller door.
-	AuditorClue.place(self, "workshop", "Day 1. The clock on the wall says 7:58. So does the one I punch. Keep your card. Don't let it keep you. R.",
+	AuditorClue.place(self, "workshop",
 		Vector3(-8.3, 0.45, -D + 0.01), 0.0)
 
 

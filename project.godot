@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Wrecker Rooms"
 config/description="First-person incremental horror. Your shift never ends."
-config/version="0.4.7-payroll"
+config/version="0.4.8-carboncopy"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

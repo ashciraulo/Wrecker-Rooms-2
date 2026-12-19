@@ -68,7 +68,7 @@ func employee_of_the_month() -> void:
 	screen.stage(assembly.workshop, assembly, Vector3(10,3,5), Vector3(15,1,0),
 		Prop.lines["as_finale"], ["EMPLOYEE OF THE MONTH", [
 			"The printer spits out a fresh time card. Your photograph. No clock-out column.",
-			"On the belt, the first car of the next shift wears your name.",
+			"You try to tell the new hire to run. The little red light stays off.",
 			"At 7:58, you hear your own voice welcoming the new hire."
 		], Color("130f09"),Color("f3c779")])
 	ending_played.emit(&"employee")
@@ -174,7 +174,15 @@ func _place_auditor_clock() -> void:
 	auditor_clock.finale = self
 	assembly.add_child(auditor_clock)
 	auditor_clock.position = assembly.auditor_clock_spot()
+	_announce_clock.call_deferred()
 	Sfx.play_3d(&"clock_punch", auditor_clock.global_position, -4.0, 0.6, 0.0)
+
+
+func _announce_clock() -> void:
+	if screen.is_showing:
+		await screen.finished
+	if clock_out_ready():
+		Prop.event("auditor_clock")
 
 
 func clock_out_ending() -> void:
@@ -182,11 +190,11 @@ func clock_out_ending() -> void:
 		return
 	GameState.flags["ending.clock_out"] = true
 	screen.stage(assembly.workshop, auditor_clock, Vector3(.45,1.6,1.4), Vector3(0,1.38,0),
-		["That clock was disconnected when R. walked out.", "Please. Put your card back the right way up."], ["7:58 AM", [
-		"The card goes in upside down. The clock thinks about it, then runs backwards.",
-		"The roller doors are open. Outside it's a normal morning. Birds. Traffic.",
-		"Somebody's left a kettle on.",
-		"You're not sure if you're leaving, or just about to start.",
+		["If the bus is still there, ask the driver to wait.", "Tell him Ana Bell is coming. I know. Just tell him."], ["7:58 AM", [
+		"Eight blue slips slide through. On the back of your card, a single word. OUT.",
+		"Beyond the roller doors a bus idles in the rain. You ask the driver to wait.",
+		"Two knocks from the back seat.",
+		"The driver opens the doors again. This time you see Rob running.",
 	], Color(0.93, 0.92, 0.86), Color(0.15, 0.14, 0.12)])
 	ending_played.emit(&"clock_out")
 	await screen.finished
@@ -222,12 +230,12 @@ func takeover_ending(box: Car) -> void:
 	GameState.flags["ending.takeover"] = true
 	screen.stage(assembly.workshop, box, Vector3(2.3,1.6,-1.3), Vector3(0,1,0), [
 		"Can you hear me? I can't hear the line.",
-		"They gave me a choice, too. A seat in a car or a voice in a box.",
-		"Whatever you do, don't answer when they call your name."
+		"For years I thought I was the one keeping it running.",
+		"If the phone rings, let it ring."
 	], ["HOSTILE TAKEOVER", [
 		"Every speaker in the building clicks off at once.",
 		"The belt stops. Someone inside the last car knocks twice.",
-		"From the office, a telephone begins to ring."
+		"The office phone rings. A Gofer turns towards it."
 	], Color("070e0c"),Color("bbf0c4")])
 	ending_played.emit(&"takeover")
 

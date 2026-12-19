@@ -8,7 +8,7 @@ extends Node
 ## Recorded lines take over automatically: put them at
 ##   res://assets/audio/voice/lines/<event>_<n>.ogg   (or .wav)
 ## where <event> is the key in data/dialogue/*.json and <n> counts that event's lines
-## from 1. For example intro_1.ogg is "Morning! You must be the new hire..."
+## from 1. For example intro_1.ogg is "Morning. Hang on, I've got the wrong name here..."
 
 const LINES_DIR := "res://assets/audio/voice/lines/"
 const SYLLABLE_GAP := 0.135

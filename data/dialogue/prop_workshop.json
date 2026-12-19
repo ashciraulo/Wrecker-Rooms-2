@@ -1,31 +1,28 @@
 {
 	"auditor_serial": [
-		"That's R., the old payroll auditor. He thinks the serial numbers on those parts are employee numbers.",
-		"Last time someone showed him one, he gave them their time back. Thirty seconds. Out of MY shift."
+		"Rob Bell. Payroll. He's still looking for his sister.",
+		"Show him a part from here and he'll check the number. He can give you thirty seconds back. That's all."
 	],
 	"_comment": "Prop's PA lines for the Workshop. Each key is an event; lines play in order. Text only for now.",
 	"intro": [
-		"Morning! You must be the new hire. Welcome to the workshop.",
-		"I'm the Proprietor. Everyone calls me Prop. You can too.",
-		"Small thing: the roller doors are having a little lockdown issue. Nothing to worry about.",
-		"While I sort it out, why not get a head start? I've left you a spanner. A gift.",
-		"Unbolt the parts, bring them to the Chute. I'll take care of you. We're like family here.",
-		"Punch in at the time clock when you're ready. Shifts are short here. You'll want more of them."
+		"Morning. Hang on, I've got the wrong name here. You're taking Ana's place, yes?",
+		"I'm the Proprietor. Prop will do. Sorry about the roller doors. I've put another call in.",
+		"Punch in at the clock, then try that spanner on a car. Bring the parts to the Chute and I'll pay as you go."
 	],
 	"first_bolt": [
-		"Lefty loosey! You're a natural."
+		"That's it. Feel it give?"
 	],
 	"first_part": [
-		"Listen to that. Beautiful."
+		"Lovely. Mind your toes."
 	],
 	"first_deposit": [
-		"There. That's your first payment. You'll hear that sound a lot."
+		"There you go. Straight into your account. Ana liked to hear it land before she'd let go of the next one."
 	],
 	"blocked_hint": [
 		"Some parts hide behind others. Bonnet before the battery, bumper before the radiator. You'll learn."
 	],
 	"first_crush": [
-		"Into the crusher. Waste not. A fresh one's on its way."
+		"I'll get you another. Give the dust a second to settle."
 	],
 	"first_engine": [
 		"A whole engine. For me? You shouldn't have.",
@@ -44,28 +41,25 @@
 		"There you are. I've got you down for 7:58."
 	],
 	"idle": [
-		"Still there? I haven't heard your tools in a while.",
-		"Take your time. I'll leave the clock running."
+		"You still there? I can usually tell by the sound of the spanner.",
+		"Take a minute if you need it. I'll keep an eye on the clock."
 	],
 	"quota_1_done": [
-		"Look at you! Goals smashed. I knew I picked right.",
-		"Here's a few more. The doors open once we hit target."
+		"One more thing. See that blue tab low on the back wall, by the left roller door?",
+		"That's Rob's copy. He keeps pinning them up faster than I can take them down."
 	],
 	"quota_2_done": [
-		"You're doing so well. Just a little stretch goal now.",
-		"I've called them targets. Sounds more exciting, doesn't it?"
+		"I did say the doors would open. I thought we'd be clear by now. They've sent another sheet."
 	],
 	"quota_3_done": [
-		"That's target! Almost. The numbers just need to settle.",
-		"While they do, I've put some new things in the catalogue. A trolley. Some help. I think of everything."
+		"You could do with a trolley. I'll put one in the catalogue. I used to get that ache across my shoulders too."
 	],
 	"quota_4_done": [
-		"Have you noticed how quiet it is when you stop? I haven't. You never stop. Good.",
-		"Let's get another Gofer running. They don't talk back. You'll like that."
+		"They've asked how many people are working here. Do I count the Gofers? Do I count me?"
 	],
 	"quota_5_done": [
-		"Look at that. The whole place humming. You did this. We did this.",
-		"There's a door behind the parts shelf. The key's in the catalogue. Staff discount, because I like you."
+		"We're through to the Back Lot. Key's in the catalogue. Try the door behind the parts shelf.",
+		"If Rob asks, you haven't seen his sister. Saves him walking all the way out there."
 	],
 	"bought_sack_trolley": [
 		"Four hands! Well, a trolley. Close enough."
@@ -80,14 +74,14 @@
 		"See? Teamwork."
 	],
 	"time_up": [
-		"That's time! Clock out, please. Don't keep the clock waiting.",
-		"Shift's over. The clock is by the board. You know where it is.",
-		"Time. Clock out. Now would be lovely."
+		"That's the bell. Come back to the Workshop and punch out.",
+		"Leave the rest. Get to the clock by the board.",
+		"Clock out now. I'll deal with the paperwork."
 	],
 	"clocked_out": [
-		"Lovely work today. Same time tomorrow? It's always the same time.",
-		"Good shift. Have a look in the catalogue. Treat yourself. Treat the business.",
-		"Off the clock! Well. Nobody is ever really off the clock."
+		"There's your copy. Fold it up before the ink gets on your hands.",
+		"All square for today. Have a look at the catalogue while I do the figures.",
+		"Go on, put your feet up. I'll listen out for the doors."
 	],
 	"used_coffee": [
 		"Coffee! Fresh pot. Well, fresh enough."
@@ -108,16 +102,16 @@
 		"Thank you. Let's keep it that way."
 	],
 	"overtime_first": [
-		"Don't stay late. I mean that kindly. The workshop isn't ours after hours."
+		"Clock out. Now. Overtime takes whoever's still on the sheet after the bell."
 	],
 	"wrong_channel": [
 		"Night crew, please report to the workshop. Your shift starts in five minutes.",
-		"Has anyone seen Dale? His card's still in the rack.",
-		"Dispatch, hold the next delivery. We've still got someone on the floor."
+		"Dispatch, have you got a passenger by the name of Bell? First name Ana.",
+		"Could somebody hold the bus? There's still one of ours inside."
 	],
 	"wrong_channel_reply": [
-		"Uh… sorry. That wasn't meant for you. Please ignore it.",
-		"Sorry, wrong channel. If you do see him, tell him to clock out.",
-		"Oh. You could hear that? Sorry. Carry on."
+		"Oh, sorry. That went out on the day speakers too. Ignore me.",
+		"Sorry, you weren't meant to hear that. I'm trying to do someone a favour.",
+		"Ah. Wrong button. I don't think they can hear me out there."
 	]
 }

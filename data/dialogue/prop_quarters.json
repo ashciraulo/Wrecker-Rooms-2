@@ -5,12 +5,11 @@
 		"The door's on the front wall. Your things are already there. I took the liberty."
 	],
 	"enter_quarters": [
-		"Home sweet home. Lockers, showers, a bed. Everything you need.",
-		"No commute! Think of the time you'll save. Think of what you'll do with it. Work, I expect.",
-		"Oh, and listen out for the whistle. We do a head count. Families do."
+		"Your things are already in your locker. I left the photograph in the door.",
+		"Listen for the whistle. We still have to take attendance, even if there's only one of you."
 	],
 	"your_locker": [
-		"That's yours. Your overalls, your spare socks, a photo of someone. I assumed they were yours too."
+		"Is that your family in the photo? Oh. I'll have somebody come and take it down."
 	],
 	"bought_parts_magnet": [
 		"A magnet. Now you don't even have to walk over. Stay right where you are."
@@ -23,22 +22,21 @@
 		"Then keep still while we count. Still. Like a good night's sleep."
 	],
 	"quarters_quota_1_done": [
-		"Settling in nicely. I've put your name down for the next rota. And the one after."
+		"Could you leave the bottom bunk free? I haven't had the all clear to strip the bed."
 	],
 	"quarters_stretch_1": [
 		"The rota's been extended. Nobody was using those hours anyway."
 	],
 	"quarters_quota_2_done": [
-		"Present and correct. I do love a full head count. It's never quite full, mind."
+		"They called Ana's number on nights. The lad on duty swears a horn went off in the car park."
 	],
 	"quarters_quota_3_done": [
-		"Nights went well. Days went well. They're the same now. Easier for everyone."
+		"They used to let me cross a name off when somebody left. Now there's a little box marked destination."
 	],
 	"quarters_stretch_2": [
 		"Two more. Then bed. Then two more."
 	],
 	"quarters_quota_4_done": [
-		"You've really made it your own here. The Undercroft key is in the catalogue.",
-		"Don't worry about packing. You won't need to. You'll be back every night."
+		"I've put the Undercroft key in the catalogue. If you find a blanket by the mattress in the Deep, leave it for Rob."
 	]
 }

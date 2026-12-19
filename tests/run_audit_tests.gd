@@ -69,7 +69,7 @@ func run() -> void:
 		GameState.flags["clue.assembly"] = true
 		check(not h._audit(),"already recovered")
 		for note in get_tree().get_nodes_in_group(&"clue_note"):
-			note.queue_free()
+			note.dismiss()
 	# Check the actual live players synchronously before the first chime ends.
 	Prop.clear()
 	Prop.muted = false
