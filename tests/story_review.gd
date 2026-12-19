@@ -20,6 +20,17 @@ func click_button(button: Button):
 		get_viewport().push_input(click, true)
 		await get_tree().process_frame
 
+func check_paper(file: Records):
+	for field in file.paper.get_children():
+		if not field is Label:
+			continue
+		assert(field.position.x + field.size.x <= 602, field.text)
+		assert(field.position.y + field.size.y <= 321, field.text)
+		if field.has_meta("rows"):
+			assert(field.get_line_count() <= field.get_meta("rows"), field.text)
+			assert(field.size.x <= field.get_meta("width_limit"),field.text)
+
+
 func run():
 	GameState.reset()
 	GameState.autosave_enabled = false
@@ -34,6 +45,8 @@ func run():
 	ws.hud._records()
 	var file := tree.root.get_node("NoteReader") as Records
 	await tree.create_timer(.3).timeout
+	check_paper(file)
+	await shot("missing")
 	await click_button(file.action)
 	assert(ws.hud.tracked == "workshop")
 	await click_button(file.tabs.get_child(2))
@@ -44,9 +57,12 @@ func run():
 		file._turn(i+16)
 		await tree.process_frame
 		await tree.process_frame
-		assert(file.paper.size.y < 300)
+		check_paper(file)
 	GameState.flags["assembly.revealed"] = true
 	file._turn(23)
+	await tree.process_frame
+	await tree.process_frame
+	check_paper(file)
 	await shot("story-log")
 	GameState.flags.erase("assembly.revealed")
 	file.dismiss()
@@ -70,14 +86,16 @@ func run():
 		print(card.name," ",point," ",eye," accessible ",ok," ",hit.get("collider"))
 		assert(ok)
 		if card is AuditorClue:
-			card.interact(ws.player)
+			card.interact(ws.player, card.area == "undercroft")
 			file = tree.root.get_node("NoteReader")
 			assert(tree.paused)
 			await tree.process_frame
 			await tree.process_frame
-			assert(file.paper.size.y < 300)
+			check_paper(file)
 			if card.area == "workshop":
 				await shot("story")
+			if card.area == "undercroft":
+				await shot("card-audited")
 			if card.area == "assembly":
 				await shot("story-last")
 			file.dismiss()
@@ -87,6 +105,17 @@ func run():
 			await shot("letter")
 			file._action()
 			assert(file.corrected)
+			await shot("revised")
+			for i in 8:
+				GameState.flags["note.%d.read" % i] = true
+				file._turn(8+i)
+				await tree.process_frame
+				await tree.process_frame
+				check_paper(file)
+				file._action()
+				await tree.process_frame
+				await tree.process_frame
+				check_paper(file)
 			file.dismiss()
 		assert(not tree.paused)
 	assert(GameState.get_stat(&"clues_found") == 8)

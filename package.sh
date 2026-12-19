@@ -20,8 +20,8 @@ if [ "${SKIP_TESTS:-0}" != 1 ]; then
 fi
 run_checked --export-release "Windows Desktop" "$out/WreckerRooms.exe"
 run_checked --script tests/notices.gd
-cp PLAY.txt CREDITS.md "$out"
+cp PLAY.txt CREDITS.md Font-Licenses.txt "$out"
 (git rev-parse HEAD 2>/dev/null || echo "Fleet source archive") > "$out/REVISION.txt"
 cd "$out"
-zip -q -9 ../WreckerRooms-0.4.8-CarbonCopy-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt CREDITS.md Godot-Notices.txt REVISION.txt
-unzip -t ../WreckerRooms-0.4.8-CarbonCopy-Windows-x64.zip
+zip -q -9 ../WreckerRooms-0.4.9-PaperTrail-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt CREDITS.md Font-Licenses.txt Godot-Notices.txt REVISION.txt
+unzip -t ../WreckerRooms-0.4.9-PaperTrail-Windows-x64.zip
