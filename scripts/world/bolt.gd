@@ -108,8 +108,6 @@ func work_factor() -> float:
 
 
 func is_workable() -> bool:
-	if part and part.def.id == &"voice_coil" and part.car and not part.car.has_meta("coil_seen"):
-		return false
 	return not removed and part != null and part.attached and part.blocked_by().is_empty()
 
 

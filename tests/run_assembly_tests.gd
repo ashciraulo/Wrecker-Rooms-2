@@ -588,7 +588,34 @@ func test_takeover_ending() -> void:
 		check(not a.send(box), "SEND cannot bypass the speaker scene")
 		for arm in a.arms:
 			arm.set_physics_process(false)
-		await _strip(box)
+		var player := ws.player
+		player.global_position = box.to_global(Vector3(2.1, 0.05, 0))
+		ws.sync_areas()
+		await _wait(0.3)
+		if a.finale.screen._caption.visible:
+			a.finale.screen._next_beat()
+		await _wait(1.5)
+		var coil: Part = box.parts[&"voice_coil"]
+		check(not coil.remaining_bolts()[0].is_workable(), "the cabinet still blocks the coil")
+		for id in [&"grille", &"cone", &"panel_left", &"panel_right", &"amplifier"]:
+			var part: Part = box.parts[id]
+			for bolt in part.remaining_bolts():
+				bolt.work(1.0)
+			part.queue_free()
+		await _wait(0.1)
+		# Aim and hold Use. Calling Bolt.work directly would bypass the player's lock checks.
+		for bolt in coil.remaining_bolts():
+			player.camera.look_at(bolt.global_position)
+			player._update_target()
+			check(player.get_target() == bolt, "the exposed coil bolt is reachable")
+			Input.action_press(&"use")
+			var duration := GameState.bolt_time(GameState.get_tool()) * bolt.work_factor()
+			player._update_work(duration * 0.5)
+			check(bolt.progress > 0 and not bolt.removed, "holding Use turns the coil bolt")
+			player._update_work(duration * 0.51)
+			Input.action_release(&"use")
+			check(bolt.removed, "the player can remove the coil bolt")
+			await _wait(0.1)
 		await _wait(2.5)
 		check(Finale.ending_seen(&"takeover"), "stripping it is the Hostile Takeover")
 	a.finale.screen.skip()
