@@ -111,26 +111,82 @@ static func _build() -> void:
 	flesh = st.commit()
 
 
-static func _tube(st: SurfaceTool, path: PackedVector3Array, width: float, enamel: bool, anchored := false) -> void:
+# Lay out the coils in car space so different crown sizes never pull them off the rails.
+func wrap_cabin(d: CarBody.Dims, rng: RandomNumberGenerator) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var roof := d.roof
+	var edge := d.side_z
+	var span := d.roof - d.belt
+	var window := d.doors[0]
+	var left := maxf(window.x, d.roof_back) + .14
+	var right := minf(window.y, d.roof_front) - .11
+	for side in [-1.0, 1.0]:
+		for i in 4:
+			var u: float = [0.0, .24, .69, 1.0][i] if side < 0 else [0.0, .41, .63, 1.0][i]
+			var lane := lerpf(left, right, u)
+			var offset := (u - .5) * .42
+			var bend := rng.randf_range(-.1, .1)
+			var depth := span * (.34 + .38 * absf(sin(i * 1.2 + side * .65)))
+			var reach := rng.randf_range(.29, .61)
+			var radius: float = [.036, .077, .048, .026][i]
+			var sweep := .13 * cos(i * 2.4 + side)
+			var path := PackedVector3Array([
+				Vector3(position.x + offset * .5, roof + .13, .11),
+				Vector3(position.x + offset + bend, roof + .1 + absf(bend), .36),
+				Vector3(lane - .11 + bend + sweep, roof + .03 + radius, edge - .27),
+				Vector3(lane + sweep, roof + .05 + radius * .8, edge - .035),
+				Vector3(lane + sweep, roof + .03, edge + radius + .018),
+				Vector3(lane + sweep * .48, roof - depth * .64, edge + radius + absf(bend)),
+				Vector3(lane - sweep * .32, roof - depth, edge - .035),
+				Vector3(lane - sweep, roof - depth + bend, edge - reach * .75),
+				Vector3(lane + bend, d.belt - .05 + sweep, edge - reach),
+				Vector3(lane + .15, d.belt - .12 + sweep, edge - reach + .09),
+				Vector3(lane + .17, d.belt + sweep, edge - reach + .14)
+			])
+			var curve := PackedVector3Array()
+			for j in path.size() - 1:
+				for step in 5:
+					var point := path[j].cubic_interpolate(path[j+1], path[maxi(0,j-1)],
+						path[mini(j+2,path.size()-1)], step / 5.0)
+					point.z *= side
+					curve.append(point)
+			_tube(st, curve, radius, false, true, true)
+	var coils := MeshInstance3D.new()
+	coils.name = "CabinCoils"
+	coils.mesh = st.commit()
+	coils.material_override = tissue
+	add_child(coils)
+	coils.transform = transform.affine_inverse()
+
+
+static func _tube(st: SurfaceTool, path: PackedVector3Array, width: float, enamel: bool, anchored := false, coil := false) -> void:
 	var prev := PackedVector3Array()
 	var old_n := PackedVector3Array()
+	var tangent := Vector3.RIGHT
 	for i in path.size():
 		var t := float(i)/(path.size()-1)
 		var axis := (path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
 		var side := axis.cross(Vector3.BACK).normalized()
+		# Transport the ring through bends, including runs parallel to the Z axis.
+		if coil:
+			side = tangent.slide(axis).normalized()
+			if side.is_zero_approx():
+				side = axis.cross(Vector3.UP).normalized()
+			tangent = side
 		var up := axis.cross(side)
 		var ring := PackedVector3Array()
 		var normals := PackedVector3Array()
 		for j in 7:
 			var n := side*cos(TAU*j/7)+up*sin(TAU*j/7)
-			ring.append(path[i]+n*width*pow(1.001-t*(.65 if anchored else 1.0),.79))
+			ring.append(path[i]+n*width*pow(1.001-t*(.65 if anchored and not coil else 1.0),.79))
 			normals.append(n)
 		if i:
 			for j in 7:
 				var k := (j+1)%7
 				for index in [j,k,j+7,k,k+7,j+7]:
 					var u: int = index%7
-					st.set_color(Color(float(enamel),float(anchored),0))
+					st.set_color(Color(float(enamel),float(anchored),float(coil)))
 					st.set_uv(Vector2(t if index >= 7 else float(i-1)/(path.size()-1),0))
 					st.set_normal(normals[u] if index >= 7 else old_n[u])
 					st.add_vertex(ring[u] if index >= 7 else prev[u])

@@ -108,6 +108,31 @@ func test_line_car_data() -> void:
 		check(d != null and d.parts.size() >= 15, "%s has parts" % id)
 		check(d.total_value() > 10000, "%s is worth more than a yard car ($%d)" % [id, d.total_value()])
 		check(not d.body.is_empty(), "%s has a body for CarBody" % id)
+		var car := Car.new()
+		add_child(car)
+		car.build(d)
+		var line := AssemblyLine.new()
+		if id == "line_ute":
+			line.set_meta(&"bloom", true)
+		line.infest(car)
+		line.free()
+		var organ := car.get_node("Prop") as PropBody
+		var dims := CarBody.dims(d)
+		var mount := organ.transform
+		check(is_equal_approx(mount.origin.y, dims.roof + .03) and mount.basis.z.normalized().is_equal_approx(Vector3.UP), id + " growth faces up on the roof")
+		check(organ.scale.x > .33, id + " crown larger than wall growth")
+		var coils := organ.get_node("CabinCoils") as MeshInstance3D
+		var bounds := (mount * coils.transform) * coils.get_aabb()
+		check(bounds.position.z < -dims.side_z and bounds.end.z > dims.side_z and bounds.position.y < dims.belt, id + " coils reach over both rails and into cabin")
+		for door_id in [&"front_door_l", &"front_door_r"]:
+			var door: Part = car.parts[door_id]
+			for bolt in door.remaining_bolts():
+				bolt.work(1.0)
+			check(not door.attached, id + " door detaches")
+			door.queue_free()
+		await get_tree().physics_frame
+		check(is_instance_valid(organ) and organ.get_parent() == car and organ.transform == mount, id + " growth remains on stripped roof")
+		car.queue_free()
 
 
 func test_area_gating() -> void:

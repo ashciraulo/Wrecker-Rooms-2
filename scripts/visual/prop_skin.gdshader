@@ -11,6 +11,8 @@ void vertex(){
 }
 void fragment(){
 	float lighting=clamp(dot(NORMAL,normalize(vec3(-.6,.8,.45))),0.0,1.0);
+	// Side light on the coils where they turn under the roof.
+	lighting=mix(lighting, .21+.79*abs(dot(NORMAL,normalize(vec3(-.5,.8,.34)))), COLOR.b);
 	float ribs=sin(UV.x*96.0+sin(p.z*21.0));
 	float spec=pow(lighting,14.0);
 	vec3 meat=mix(vec3(.059,.02,.042),vec3(.58,.127,.082),lighting*(.68+.15*ribs));

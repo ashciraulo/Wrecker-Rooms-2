@@ -46,20 +46,21 @@ func _process(delta: float) -> void:
 		_belt_mat.set_shader_parameter("uv_offset", Vector2(-_belt_scroll, 0))
 
 
-# The same aperture that swallows parts in the Workshop grows through the glass.
+# The roof stays with the shell, even when a partially stripped car is reloaded.
 func infest(car: Car) -> void:
-	var b: Dictionary = car.def.body
-	if b.is_empty():
+	if car.def.body.is_empty():
 		return
-	var pos := Vector3(float(b.cabin_front)-.57,float(b.belt_y)+.14,-float(b.width)*.5-.035)
-	var eye := PropBody.grow(car,pos,_rng.randf_range(.26,.38),PI)
-	eye.rotate_object_local(Vector3.BACK,_rng.randf_range(-.6,.6))
-	eye.eye.visible = _rng.randf() < .35
-	if has_meta(&"bloom"):
+	var d := CarBody.dims(car.def)
+	var center := Vector3((d.roof_back + d.roof_front) * .5, d.roof + .03, 0)
+	var bloom := has_meta(&"bloom")
+	var organ := PropBody.grow(car, center, .62 if bloom else _rng.randf_range(.44, .49))
+	organ.rotation.x = -PI / 2
+	organ.rotate_object_local(Vector3.BACK, _rng.randf_range(-.6, .6))
+	organ.eye.visible = bloom or _rng.randf() < .35
+	if bloom:
 		remove_meta(&"bloom")
-		eye.eye.show()
-		eye.scale *= 1.6
-		eye.add_to_group(&"bloom")
+		organ.add_to_group(&"bloom")
+	organ.wrap_cabin(d, _rng)
 
 
 func set_rush(on: bool) -> void:
