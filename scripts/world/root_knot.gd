@@ -4,6 +4,7 @@ extends Node3D
 var area: String
 var organ: PropBody
 var hit: StaticBody3D
+var pulse: OmniLight3D
 
 
 static func place(parent: Node3D, id: String, pos: Vector3, yaw := 0.0) -> void:
@@ -28,9 +29,18 @@ func _ready() -> void:
 	add_child(hit)
 	Greybox.box_shape(hit,Vector3(0,0,.08),Vector3(.42,.42,.2))
 	organ = PropBody.grow(self,Vector3(0,0,.04),.33)
+	pulse = OmniLight3D.new()
+	pulse.light_color = Color("ff772e")
+	pulse.position.z = 0.38
+	pulse.omni_range = 2.1
+	add_child(pulse)
 	if area == "workshop":
 		GameState.quota_set_completed.connect(_first_clear)
 	_sync.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	pulse.light_energy = 0.55 + 0.4 * sin(GameState.play_time * 3.0)
 
 
 func _first_clear(_index: int) -> void:
@@ -42,6 +52,8 @@ func _first_clear(_index: int) -> void:
 func _sync() -> void:
 	var awake := area != "workshop" or GameState.quota_index > 0
 	organ.visible = awake and not cut(area)
+	pulse.visible = organ.visible
+	set_process(organ.visible)
 	hit.collision_layer = Greybox.LAYER_BOLTS if organ.visible else 0
 
 
@@ -58,6 +70,8 @@ func interact(_player) -> void:
 		return
 	GameState.flags["root."+area] = true
 	hit.collision_layer = 0
+	pulse.hide()
+	set_process(false)
 	Sfx.play_3d(&"chute_swallow",global_position,-3,.56)
 	organ.create_tween().tween_property(organ,"scale",Vector3.ONE*.001,.36)
 	var count := 0

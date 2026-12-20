@@ -1,4 +1,4 @@
-WRECKER ROOMS    /    0.5.1   INTAKE    /    WINDOWS x64
+WRECKER ROOMS    /    0.5.2   INTAKE    /    WINDOWS x64
 Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
 Run the executable. Clock in at the Workshop before starting work.
 

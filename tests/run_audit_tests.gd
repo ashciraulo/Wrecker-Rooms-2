@@ -28,12 +28,40 @@ func run() -> void:
 	var roots := get_tree().get_nodes_in_group(&"roots")
 	check(roots.size()==8,"eight sites")
 	check(not ws.has_node("Auditor") and not ws.get_node("Horror").has_method("_audit"),"no visitor")
-	GameState.flags["clue.workshop"] = true
-	check(RootKnot.cut("workshop"),"legacy progress")
-	check(not area.finale.all_roots_cut(),"partial progress")
+	var hud := ws.hud
+	hud._refresh_growths()
+	check(not hud.growth_button.visible, "hidden before discovery")
+	GameState.quota_index = 1
+	GameState.quota_set_completed.emit(0)
+	for key in GameState.FLEET_KEYS:
+		GameState.owned[key] = 1
+	var player := ws.player
 	for knot in roots:
-		knot.interact(ws.player)
-	check(GameState.get_stat(&"roots_cut") == 7 and area.finale.all_roots_cut(),"finish legacy route")
+		# Stand in front of the actual mounted growth and use the player's interaction ray.
+		player.global_position = knot.global_position + knot.global_basis.z * 1.65
+		player.global_position.y = knot.get_parent().global_position.y + .05
+		player.velocity = Vector3.ZERO
+		ws.sync_areas()
+		await get_tree().create_timer(.25).timeout
+		player.camera.look_at(knot.global_position)
+		player._update_target()
+		check(player.is_on_floor() and knot.organ.is_visible_in_tree(), knot.area + " visible from floor")
+		check(player.get_target() == knot, knot.area + " targetable")
+		hud._refresh_growths()
+		check(not hud.growth_rows[knot.area].disabled, knot.area + " hint available")
+		Input.action_press(&"interact")
+		player._interact()
+		player._update_hold(1.01)
+		Input.action_release(&"interact")
+		check(RootKnot.cut(knot.area) and not knot.pulse.visible, knot.area + " severed")
+		hud._refresh_growths()
+		check(hud.growth_rows[knot.area].disabled, knot.area + " marked complete")
+	check(GameState.get_stat(&"roots_cut") == 8 and area.finale.all_roots_cut(), "all eight counted")
+	GameState.flags.erase("root.workshop")
+	check(not area.finale.all_roots_cut(), "partial progress")
+	GameState.flags["clue.workshop"] = true
+	hud._refresh_growths()
+	check(area.finale.all_roots_cut() and hud.growth_button.text.ends_with("8 / 8"), "legacy progress")
 	check(not area.source.visible,"hidden before reveal")
 	# Check the actual live players synchronously before the first chime ends.
 	Prop.clear()

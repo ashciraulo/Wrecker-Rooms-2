@@ -28,6 +28,21 @@ var shift_label: Label
 var boosts: Control
 var controls: VBoxContainer
 var settings: VBoxContainer
+var growths: VBoxContainer
+var growth_button: Button
+var controls_button: Button
+var growth_hint: Label
+var growth_rows := {}
+const GROWTH_HINTS := {
+	"workshop": ["Workshop", "Check the base of the wall beside the left roller door."],
+	"back_lot": ["Back Lot", "Go through the gap in the containers. Turn right and look back at the stack."],
+	"showroom": ["Showroom", "Face the Workshop door. Check below the rules sign on the right."],
+	"wash_bay": ["Wash Bay", "Check the faces of the green lockers along the tiled wall."],
+	"quarters": ["Staff Quarters", "Walk backwards down the repeating hall until you reach the lone bunk."],
+	"undercroft": ["Undercroft", "Follow the wall from the stairwell to the far corner in P1 C."],
+	"pipeworks": ["Pipeworks", "Follow the long straight passage to the boiler. Check the right wall."],
+	"assembly": ["Assembly", "Walk around the end of the belt. Check the back of the crusher pillars."],
+}
 var summary_panel: PanelContainer
 var summary_label: Label
 var _summary_time := 0.0
@@ -217,7 +232,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
-		if pause.visible and controls.visible:
+		if pause.visible and (controls.visible or growths.visible):
 			_show_controls(false)
 		elif shop.visible:
 			close_shop()
@@ -543,8 +558,37 @@ func _build_pause(root: Control) -> void:
 				b.text = "Quit (lose current shift)" if GameState.shift_active else "Save & quit")
 		b.custom_minimum_size = Vector2(0, 26)
 		b.pressed.connect(entry[1])
-		v.add_child(b)
+		if b.text == "Controls":
+			controls_button = b
+			var row := HBoxContainer.new()
+			v.add_child(row)
+			row.add_child(b)
+			growth_button = Button.new()
+			growth_button.pressed.connect(_show_growths)
+			row.add_child(growth_button)
+			for tab in [b, growth_button]:
+				tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		else:
+			v.add_child(b)
 
+	growths = VBoxContainer.new()
+	growths.add_theme_constant_override("separation", 3)
+	pause.add_child(growths)
+	PanelKit.plate(growths, "GROWTHS")
+	for id in GROWTH_HINTS:
+		var row := Button.new()
+		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.pressed.connect(_hint_for.bind(id))
+		growths.add_child(row)
+		growth_rows[id] = row
+	growth_hint = _label(growths, "", 12, AMBER)
+	growth_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	growth_hint.custom_minimum_size.y = 48
+	var done := Button.new()
+	done.text = "Back"
+	done.pressed.connect(_show_controls.bind(false))
+	growths.add_child(done)
+	growths.hide()
 
 	controls = VBoxContainer.new()
 	controls.add_theme_constant_override("separation", 3)
@@ -566,16 +610,51 @@ func _build_pause(root: Control) -> void:
 	controls.hide()
 
 
+func _hint_for(id: String) -> void:
+	growth_hint.text = GROWTH_HINTS[id][1]
+
+
+func _refresh_growths() -> void:
+	var count := 0
+	for id in growth_rows:
+		var row: Button = growth_rows[id]
+		var severed := RootKnot.cut(id)
+		var unlocked: bool = id == "workshop" or GameState.owns(StringName(id + "_key"))
+		if severed:
+			count += 1
+		row.disabled = severed or not unlocked
+		row.text = GROWTH_HINTS[id][0] if unlocked or severed else "—"
+		if severed:
+			row.text += "    /    Severed"
+	growth_button.visible = count > 0 or Finale.at_final()
+	growth_button.text = "Growths   %d / 8" % count
+
+
+func _show_growths() -> void:
+	settings.hide()
+	growths.show()
+	growth_hint.text = "Select an area for a hint."
+	growths.get_child(-1).grab_focus()
+	for row in growth_rows.values():
+		if not row.disabled:
+			row.grab_focus()
+			return
+	growth_hint.text = ""
+
+
 func _show_controls(on: bool) -> void:
+	var from_growths := growths.visible
+	growths.hide()
 	settings.visible = not on
 	controls.visible = on
 	if on:
 		controls.get_child(-1).grab_focus()
 	elif pause.visible:
-		settings.get_child(-3).grab_focus()
+		(growth_button if from_growths else controls_button).grab_focus()
 
 
 func toggle_pause() -> void:
+	_refresh_growths()
 	_show_controls(false)
 	pause.visible = not pause.visible
 	_menu_visibility()
