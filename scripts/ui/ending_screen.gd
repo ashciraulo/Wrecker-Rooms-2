@@ -4,7 +4,7 @@ extends CanvasLayer
 signal finished
 
 const CREDITS := [
-	"WRECKER ROOMS",
+	"ELDRITCH ENGINE CO.",
 	"",
 	"Creative direction, design, playtesting",
 	"Ash",

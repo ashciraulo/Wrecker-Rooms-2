@@ -18,10 +18,10 @@ if [ "${SKIP_TESTS:-0}" != 1 ]; then
     grep 'checks, 0 failed' build/latest.log
   done
 fi
-run_checked --export-release "Windows Desktop" "$out/WreckerRooms.exe"
+run_checked --export-release "Windows Desktop" "$out/EldritchEngineCo.exe"
 run_checked --script tests/notices.gd
 cp PLAY.txt CREDITS.md "$out"
 (git rev-parse HEAD 2>/dev/null || echo "Fleet source archive") > "$out/REVISION.txt"
 cd "$out"
-zip -q -9 ../WreckerRooms-0.7.1-Workshop-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt CREDITS.md Godot-Notices.txt REVISION.txt
-unzip -t ../WreckerRooms-0.7.1-Workshop-Windows-x64.zip
+zip -q -9 ../EldritchEngineCo-0.7.2-Windows-x64.zip EldritchEngineCo.exe EldritchEngineCo.pck PLAY.txt CREDITS.md Godot-Notices.txt REVISION.txt
+unzip -t ../EldritchEngineCo-0.7.2-Windows-x64.zip

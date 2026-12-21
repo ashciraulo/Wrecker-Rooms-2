@@ -10,9 +10,12 @@ config_version=5
 
 [application]
 
-config/name="Wrecker Rooms - The Workshop"
+config/name="Eldritch Engine Co."
+; Keep v0.7.1 save and settings paths after the rename.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Wrecker Rooms - The Workshop"
 config/description="First-person incremental horror. Your shift never ends."
-config/version="0.7.1-workshop"
+config/version="0.7.2"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

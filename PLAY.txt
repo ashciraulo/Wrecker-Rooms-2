@@ -1,5 +1,5 @@
-WRECKER ROOMS    /    0.7.1   THE WORKSHOP    /    WINDOWS x64
-Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
+ELDRITCH ENGINE CO.    /    0.7.2    /    WINDOWS x64
+Extract the whole folder. Keep EldritchEngineCo.exe and EldritchEngineCo.pck together.
 Choose New Game or Continue. Clock in at the Workshop before starting work.
 
 WASD move   Shift run   Space jump   Mouse look   Hold left mouse to unbolt

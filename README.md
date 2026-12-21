@@ -1,4 +1,4 @@
-# Wrecker Rooms • The Workshop
+# Eldritch Engine Co.
 
 A standalone single-room branch for Godot 4.7.2. Open project.godot and press F5. The save profile is separate from the eight-area campaign on main.
 

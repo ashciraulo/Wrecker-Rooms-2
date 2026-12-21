@@ -8,7 +8,7 @@ Every third-party asset gets a line here with its licence, checked before releas
 
 ## Assets
 
-The workshop title illustration and lettering were generated with OpenAI image generation. The game adds the menu, print grain and light effects.
+The title screen uses the in-game workshop and a control panel drawn in Godot.
 
 “Dead Relay” (title) and “Beyond the Teeth” (ending) are original tracks synthesised in `art_src/score.py`.
 
