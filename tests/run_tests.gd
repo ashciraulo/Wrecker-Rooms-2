@@ -112,12 +112,12 @@ func test_tools() -> void:
 func test_economy() -> void:
 	gs.add_cash(100)
 	check(not gs.buy(&"dual_spanners"), "can't buy dual spanners with $100")
-	gs.add_cash(50)
-	check(gs.buy(&"dual_spanners"), "can buy dual spanners with $150")
+	gs.add_cash(290)
+	check(gs.buy(&"dual_spanners"), "can buy dual spanners with $390")
 	check(gs.cash == 30, "cash is $30 after buying (got %d)" % gs.cash)
 	check(gs.equipped == &"dual_spanners", "new tool is equipped")
 	check(not gs.buy(&"dual_spanners"), "can't buy the same tool twice")
-	check(gs.get_stat(&"earned") == 150, "earned counts income only")
+	check(gs.get_stat(&"earned") == 390, "earned counts income only")
 
 
 func test_quotas() -> void:
@@ -714,8 +714,10 @@ func test_prop_area_lines() -> void:
 
 
 func test_fleet() -> void:
+	gs.from_dict({"owned":{"gofer":1},"fleet":["Warp"]})
+	check(gs.fleet == ["Courier"] and gs.refit_price(0) == 0,"retired Warp keeps its paid refit")
 	gs.from_dict({"owned":{"gofer":2,"yard_gofer":1,"line_arm":1,"wash_arm":1,"gofer_warp":1}})
-	check(gs.fleet == ["Warp","Warp","Warp","Wreck","Wreck"], "legacy hires and arms converted")
+	check(gs.fleet == ["Courier","Courier","Courier","Wreck","Wreck"], "legacy hires and arms converted")
 	gs.from_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
 	check(gs.fleet.size() == 5 and gs.refit_price(4) == 0 and gs.get_stat(&"sockets") == 5, "conversion survives save")
 	check(gs.active_fleet_size() == 2, "old hires above capacity stay in reserve")
@@ -726,22 +728,22 @@ func test_fleet() -> void:
 	gs.cash = 10000
 	gs.buy(&"gofer")
 	check(gs.fleet_limit() == 2 and not gs.fit(0,"Heavy"), "start locked")
-	gs.quota_index = 7
-	check(gs.can_fit("Wreck") and not gs.can_fit("Warp"), "wreckers unlock before warp")
+	gs.quota_index = 9
+	check(gs.can_fit("Wreck") and not gs.can_fit("Warp"), "wreckers available and warp retired")
 	gs.quota_index = 12
 	check(gs.fleet_limit() == 8, "workshop capacity")
 	var price_before: int = gs.cash
-	check(gs.fit(0,"Warp") and gs.cash == price_before - 1200, "one fitting fee")
+	check(gs.fit(0,"Wreck") and gs.cash == price_before - 1200, "one fitting fee")
 	var bot: Gofer = ws.gofers[0]
 	var car: CarDef = load("res://data/cars/hatchback.tres")
 	var engine := Part.create(car.get_part(&"engine"), Color.GRAY, car.id)
 	ws.add_child(engine)
 	engine.global_position = Vector3(-3,0.4,2)
 	engine.make_loose()
-	check(not bot.can_fetch(engine), "warp respects weight")
+	check(not bot.can_fetch(engine), "wreckers do not transport engines")
 	check(gs.fit(0,"Heavy") and gs.cash == price_before - 1200 and bot.can_fetch(engine), "free reassignment to Heavy")
 	gs.start_shift()
-	check(not gs.fit(0,"Warp"), "role locked on shift")
+	check(not gs.fit(0,"Wreck"), "role locked on shift")
 	bot.set_physics_process(false)
 	bot._find_work()
 	check(bot.target == engine and bot._latest() == &"workshop","heavy collects workshop cargo")

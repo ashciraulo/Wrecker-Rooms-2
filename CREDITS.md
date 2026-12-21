@@ -8,7 +8,9 @@ Every third-party asset gets a line here with its licence, checked before releas
 
 ## Assets
 
-The workshop anatomy, spanner, ratchet, impact wrench and gloves were built for this version with the Blender script in `art_src/sculpt.py`. The game adds animated shaders to the exported meshes. Other procedural textures and sounds use `tools/make_textures.py` and `tools/audio/render_audio.py`.
+“Dead Relay” (title) and “Beyond the Teeth” (ending) are original tracks synthesised in `art_src/score.py`.
+
+The Gullet, workshop anatomy, spanner, ratchet, impact wrench and gloves were built for this version with the Blender script in `art_src/sculpt.py`. The game adds animated shaders to the exported meshes. Other procedural textures and sounds use `tools/make_textures.py` and `tools/audio/render_audio.py`.
 
 ## Sourced sounds
 

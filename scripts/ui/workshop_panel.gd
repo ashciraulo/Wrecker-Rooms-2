@@ -81,7 +81,7 @@ static func plate(parent: Control, title: String) -> Label:
 
 
 static func selected(button: Button, role: String) -> void:
-	var color: Color = {"Courier":GOLD,"Heavy":Color("a9bd78"),"Warp":Color("82bfc1"),"Wreck":Color("e58454")}[role]
+	var color: Color = {"Courier":GOLD,"Heavy":Color("a9bd78"),"Wreck":Color("e58454")}[role]
 	button.add_theme_stylebox_override("disabled",box(color,color.darkened(.35)))
 	button.add_theme_color_override("font_disabled_color",INK)
 	button.text = "●  " + role

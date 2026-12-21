@@ -17,7 +17,7 @@ signal powerup_ended(id: StringName)
 
 const BASE_BOLT_TIME := 2.0
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 ## Base shift length in seconds; each "Longer shifts" level adds SHIFT_PER_LEVEL.
 const BASE_SHIFT := 240.0
 const SHIFT_PER_LEVEL := 60.0
@@ -203,7 +203,7 @@ func _process(delta: float) -> void:
 # A paid socket belongs to a numbered chassis. Refit it between shifts.
 const FLEET_KEYS := [&"back_lot_key", &"showroom_key", &"wash_bay_key", &"quarters_key", &"undercroft_key", &"pipeworks_key", &"assembly_key"]
 const FLEET_PRICES := [400, 2200, 16000, 96000]
-const ROLES := ["Courier", "Heavy", "Warp", "Wreck"]
+const ROLES := ["Courier", "Heavy", "Wreck"]
 var fleet: Array[String] = []
 
 
@@ -228,7 +228,7 @@ func can_fit(role: String) -> bool:
 		return true
 	if role not in ROLES:
 		return false
-	return quota_index >= {"Heavy": 4, "Warp": 10, "Wreck": 7}[role]
+	return quota_index >= {"Heavy": 4, "Wreck": 9}[role]
 
 
 func refit_price(i: int) -> int:
@@ -255,11 +255,14 @@ func _load_fleet(d: Dictionary) -> void:
 	if d.has("fleet"):
 		sync_fleet()
 		for i in mini(fleet.size(), d.fleet.size()):
-			if d.fleet[i] in ROLES:
+			if d.fleet[i] == "Warp":
+				fleet[i] = "Courier"
+				flags["socket.%d" % i] = true
+			elif d.fleet[i] in ROLES:
 				fleet[i] = d.fleet[i]
 		return
 	# Keep all old hires, convert each stationary arm to a mobile wrecker
-	# and honour global warp on all previously owned couriers.
+	# and preserve paid sockets on retired warp units.
 	var hires := level(&"gofer")
 	for key in [&"yard_gofer", &"wash_gofer", &"under_gofer", &"line_gofer"]:
 		hires += level(key)
@@ -270,7 +273,7 @@ func _load_fleet(d: Dictionary) -> void:
 	sync_fleet()
 	for i in fleet.size():
 		if i >= hires or owns(&"gofer_warp"):
-			fleet[i] = "Wreck" if i >= hires else "Warp"
+			fleet[i] = "Wreck" if i >= hires else "Courier"
 			flags["socket.%d" % i] = true
 			stats[&"sockets"] = get_stat(&"sockets") + 1
 	for key in [&"wash_arm", &"line_arm", &"gofer_warp"]:

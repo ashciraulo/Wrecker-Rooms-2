@@ -10,9 +10,8 @@ const SPEED_PER_LEVEL := 0.3
 const AISLE_Z := 1.2
 const REACH := 0.45
 
-enum State { IDLE, FETCH, DELIVER, STRIP, WARPING }
+enum State { IDLE, FETCH, DELIVER, STRIP }
 
-const WARP_TIME := 0.45
 
 ## The Workshop (owns the Chute and the route planner).
 var workshop: Node3D
@@ -74,14 +73,12 @@ func configure(index: int, assignment: String) -> void:
 		_rig.queue_free()
 	_rig = Node3D.new()
 	add_child(_rig)
-	var color: Color = {"Courier": Color("e9bd54"), "Heavy": Color("a4ce75"), "Warp": Color("72e1fa"), "Wreck": Color("ff7640")}[role]
+	var color: Color = {"Courier": Color("e9bd54"), "Heavy": Color("a4ce75"), "Wreck": Color("ff7640")}[role]
 	Greybox.label(_rig, "%02d  %s" % [index + 1, role.to_upper()], Vector3(0,.32,.315),.002,color,25).rotation.y = 0
 	Art.box(_rig,Vector3(0,.405,.23),Vector3(.46,.055,.09),Greybox.mat(color,1.1))
 	if role == "Heavy":
 		for x in [-.2,.2]:
 			Art.box(_rig,Vector3(x,.37,-.31),Vector3(.09,.065,.6),Art.surface("steel"))
-	elif role == "Warp":
-		Art.cylinder(_rig,Vector3(0,.41,0),.21,.035,Greybox.mat(color,1.4),12)
 	elif role == "Wreck":
 		Art.cylinder(_rig,Vector3(0,.64,0),.095,.57,Art.surface("steel"),10)
 		_boom = Art.box(_rig,Vector3(0,.9,0),Vector3(.09,.09,1),Greybox.mat(color))
@@ -275,38 +272,8 @@ func _pick_up() -> void:
 	tw.tween_property(p, "position", Vector3(0, 0.45 + p.def.size.y * 0.3, -0.05), 0.25).set_ease(Tween.EASE_OUT)
 	tw.tween_property(p, "quaternion", Quaternion.IDENTITY, 0.25)
 	Sfx.gofer_sound(&"pickup", global_position, -10.0, 1.5)
-	if role == "Warp" and workshop != null and "chute" in workshop:
-		_warp_to_chute()
-		return
 	state = State.DELIVER
 	_set_path(workshop.gofer_drop_point() if workshop else home)
-
-
-## The warp upgrade: the part fizzles out of the tray and drops into the Chute, wherever
-## the Gofer is. The Gofer goes straight back to work.
-func _warp_to_chute() -> void:
-	var p := cargo
-	state = State.WARPING
-	var chute: Chute = workshop.chute
-	Sfx.gofer_sound(&"scrap_charge", global_position, -6.0, 1.4, 0.1)
-	GameState.bump_stat(&"gofer_deliveries")
-	GameState.bump_stat(&"gofer_warps")
-	var tw := p.create_tween()
-	for i in 4:
-		tw.tween_callback(func(): p.visible = not p.visible)
-		tw.tween_interval(WARP_TIME / 8.0)
-	tw.tween_property(p, "scale", Vector3(0.05, 1.6, 0.05), WARP_TIME / 2.0)
-	tw.tween_callback(func():
-		cargo = null
-		_go_idle()
-		p.reparent(workshop, true)
-		p.held = false
-		p.visible = true
-		p.scale = Vector3.ONE
-		p.global_position = chute.mouth.global_position + Vector3.UP * 1.2
-		Sfx.gofer_sound(&"scrap_charge", chute.mouth.global_position, -6.0, 0.9, 0.1))
-	tw.tween_property(p, "global_position", chute.mouth.global_position + Vector3.UP * 0.4, 0.25).set_ease(Tween.EASE_IN)
-	tw.tween_callback(chute.consume.bind(p))
 
 
 func _tip_into_chute() -> void:

@@ -4,11 +4,15 @@ const SURFACES := {
 	"sinew":["ac534c", .29, 1., .09], "bruise":["541d37", .32, 1., .04],
 	"muscle":["812331", .29, 1., .08], "spawn":["e8ad81", .2, 1., .25],
 	"vein":["481839", .25, 1., .04], "lining":["842e39", .38, 1., .05],
-	"amber":["ff812b", .18, 0., 1.2], "slime":["ffcf9a", .19, 0., .28],
+	"pupil":["0c0309", .22, 0., 0.], "amber":["ff812b", .18, 0., 1.2], "slime":["ffcf9a", .19, 0., .28],
 	"bone":["c9a389", .43, 0., .07], "enamel":["f3d3a6", .23, 0., .12],
 	"void":["100711", .61, 0., 0.]
 }
 var stage := 0
+var gate: AnimatableBody3D
+var passage_open := false
+var entering := false
+var approached := false
 var contraction: Tween
 var finale := EndingScreen.new()
 var grain := NoiseTexture2D.new()
@@ -33,6 +37,9 @@ func _ready() -> void:
 		mat.set_shader_parameter("wet", props[1])
 		mat.set_shader_parameter("pulse", props[2])
 		mat.set_shader_parameter("glow", props[3])
+		if fields[1] in ["amber","pupil"]:
+			mat.set_shader_parameter("gaze",1. if fields[1]=="pupil" else .56)
+		mat.set_shader_parameter("throat",fields[1]=="void")
 		mesh.material_override = mat
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.set_meta("wave", int(fields[0].substr(1)))
@@ -43,8 +50,9 @@ func _ready() -> void:
 	get_parent().chute.part_consumed.connect(_feed)
 	add_child(finale)
 	GameState.quota_set_completed.connect(_advance)
-	GameState.clocked_out.connect(_out)
+	GameState.quota_set_completed.connect(_check_gate)
 	_advance(-1)
+	_check_gate(-1)
 
 
 func _advance(completed: int) -> void:
@@ -63,6 +71,15 @@ func _advance(completed: int) -> void:
 		if wave == 7 or wave == 8:
 			for x in ([-6,6] if wave == 7 else [0]):
 				_backing(Vector3(x,2.5,-8), Vector3(5.85,5,3.0), Vector3.FORWARD*1.55, completed)
+	if stage < 7 and next >= 7:
+		# Cover the steel with tissue before removing it during the six-second reveal.
+		var chute: Chute = get_parent().chute
+		if completed < 0:
+			chute.transform_intake()
+		else:
+			var cover := create_tween()
+			cover.tween_interval(4.2)
+			cover.tween_callback(chute.transform_intake)
 	stage = next
 	for mesh in get_child(0).get_children():
 		if mesh.visible or mesh.get_meta("wave") > stage:
@@ -80,6 +97,8 @@ func _advance(completed: int) -> void:
 
 func _backing(at: Vector3, size: Vector3, offset: Vector3, completed: int) -> void:
 	var body := AnimatableBody3D.new()
+	if at.x == 0:
+		gate = body
 	body.collision_layer = Greybox.LAYER_WORLD
 	body.collision_mask = 0
 	body.position = at if completed < 0 else at + offset
@@ -104,19 +123,63 @@ func _feed(_part: Part, _value: int) -> void:
 	contraction.tween_method(_animate.bind("swallow"),1.,0.,.64)
 
 
-func _out(_day: int, _summary: Dictionary) -> void:
-	if GameState.all_quotas_done() and not GameState.flags.get("finished", false):
-		GameState.flags["finished"] = true
-		_finish.call_deferred()
+func _check_gate(completed: int) -> void:
+	if GameState.all_quotas_done():
+		_open_gate.call_deferred(completed >= 0)
 
 
-func _finish() -> void:
-	var opening := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	opening.tween_method(_animate.bind("gape"),0.,1.,2.4)
-	opening.tween_method(_animate.bind("gape"),1.,0.,3.0)
-	finale.stage(get_parent(), self, Vector3(0,2.05,-.2), Vector3(0,2.62,-7),
-		["I said I'd open up."], ["THE WORKSHOP", [
-		"The shutters part like lips.",
-		"Beyond the teeth, three empty bays.",
-		"Somewhere inside, a time clock punches in."
-		], Color("130609"), Color("f6dbb9")])
+func _open_gate(live: bool) -> void:
+	if passage_open or not is_inside_tree():
+		return
+	var ws := get_parent() as Workshop
+	passage_open = true
+	gate.collision_layer = 0
+	var middle: Car = ws.cars[1]
+	ws.cars[1] = null
+	if is_instance_valid(middle):
+		middle.is_crushed = true
+		var lower := middle.create_tween()
+		lower.tween_property(middle,"position:y",-2.5,1.6 if live else .01)
+		lower.tween_callback(middle.queue_free)
+	if GameState.shift_active:
+		GameState.clock_out()
+	if live:
+		Sfx.play_3d(&"door_rattle",Vector3(0,2,-7),0.,.53)
+		create_tween().tween_method(_animate.bind("gape"),0.,1.,3.)
+	else:
+		_animate(1.,"gape")
+	var light := OmniLight3D.new()
+	light.position = Vector3(0,1.4,-6.1)
+	light.light_color = Color("ff5e20")
+	light.omni_range = 5.
+	add_child(light)
+	var beacon := light.create_tween().set_loops()
+	beacon.tween_property(light,"light_energy",3.1,1.1)
+	beacon.tween_property(light,"light_energy",.45,1.45)
+
+
+func _physics_process(_delta: float) -> void:
+	if not passage_open or entering:
+		return
+	var ws := get_parent() as Workshop
+	var p := ws.player.global_position
+	if p.z > -6.12:
+		approached = true
+	if approached and p.z < -6.58 and absf(p.x) < 1.23 and ws.player.input_enabled:
+		entering = true
+		_enter.call_deferred()
+
+
+func _enter() -> void:
+	var ws := get_parent() as Workshop
+	GameState.flags["entered"] = true
+	if ws.use_save and GameState.autosave_enabled:
+		GameState.save_game(ws.save_path)
+	finale.to_title = true
+	finale.stage(ws, self, ws.player.camera.global_position, Vector3(0,1.68,-8.2),
+		["There you are."], ["INSIDE", [
+		"Behind the shutter is another workshop.",
+		"The radio is still playing.",
+		"On the other side of the wall, you hear yourself clock in."
+		], Color("100409"), Color("f6dbb9")])
+	finale.start_descent()

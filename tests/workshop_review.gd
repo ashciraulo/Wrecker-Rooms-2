@@ -7,6 +7,11 @@ func _ready() -> void:
 func _run() -> void:
 	GameState.autosave_enabled = false
 	Prop.muted = true
+	var title := preload("res://scenes/title.tscn").instantiate()
+	add_child(title)
+	await shot("title")
+	title.queue_free()
+	await get_tree().process_frame
 	var ws := Workshop.new()
 	ws.use_save = false
 	add_child(ws)
@@ -17,7 +22,7 @@ func _run() -> void:
 		GameState.quota_index = i * 2
 		GameState.day = 1 + i * 2
 		if i > 0:
-			GameState.stats[&"crushed"] = [0,1,4,8,14,22,32,44,68][i]
+			GameState.stats[&"crushed"] = [0,3,9,20,35,54,77,104,138][i]
 			for j in 3:
 				ws.cars[j].queue_free()
 				ws.spawn_car(j, [], Workshop.CAR_COLORS[j], false)
@@ -33,4 +38,28 @@ func _run() -> void:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("res://build/w%d%s.png"%[i,view])
+	player.rotation.y = PI
+	player.position = Vector3(-6.5,.04,4.45)
+	player.camera.rotation.x = -.18
+	await shot("intake")
+	player.rotation.y = 0
+	player.camera.rotation.x = 0
+	player.position = Vector3(0,.04,4.3)
+	var beast := OvertimeFigure.new()
+	ws.add_child(beast)
+	beast.appear(Vector3(0,0,1.5),player.position)
+	await shot("gullet")
+	beast.queue_free()
+	GameState.quota_index = 17
+	GameState.quotas_changed.emit()
+	body._check_gate(-1)
+	player.position = Vector3(0,.04,-2)
+	await shot("mouth")
 	get_tree().quit()
+
+
+func shot(id: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://build/"+id+"17.png")

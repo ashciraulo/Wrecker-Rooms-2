@@ -180,7 +180,7 @@ func _on_car_crushed(_car: Car, bay: int) -> void:
 	cars[bay] = null
 	if is_inside_tree():
 		get_tree().create_timer(RESPAWN_DELAY).timeout.connect(func():
-			if cars[bay] == null:
+			if cars[bay] == null and not (bay == 1 and GameState.all_quotas_done()):
 				spawn_car(bay))
 
 

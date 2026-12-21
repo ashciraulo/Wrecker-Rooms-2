@@ -32,13 +32,13 @@
         },
         {
           "stat": "crushed",
-          "target": 1,
-          "label": "Crush a stripped shell"
+          "target": 3,
+          "label": "Crush stripped shells"
         },
         {
           "stat": "earned",
-          "target": 210,
-          "label": "Earn $210 in total"
+          "target": 420,
+          "label": "Earn $420 in total"
         }
       ]
     },
@@ -48,12 +48,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 3,
+          "target": 6,
           "label": "Crush shells"
         },
         {
           "stat": "removed.wheels",
-          "target": 4,
+          "target": 7,
           "label": "Remove wheels",
           "lot": true
         }
@@ -65,7 +65,7 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 5,
+          "target": 9,
           "label": "Crush shells"
         },
         {
@@ -81,12 +81,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 8,
+          "target": 14,
           "label": "Crush shells"
         },
         {
           "stat": "glue_pried",
-          "target": 6,
+          "target": 11,
           "label": "Pry glued bolts",
           "lot": true
         }
@@ -98,7 +98,7 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 11,
+          "target": 20,
           "label": "Crush shells"
         },
         {
@@ -114,12 +114,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 14,
+          "target": 27,
           "label": "Crush shells"
         },
         {
           "stat": "rust_cut",
-          "target": 12,
+          "target": 22,
           "label": "Cut rusted bolts",
           "lot": true
         }
@@ -131,12 +131,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 18,
+          "target": 35,
           "label": "Crush shells"
         },
         {
           "stat": "delivered.engines",
-          "target": 3,
+          "target": 5,
           "label": "Deliver engines",
           "lot": true
         }
@@ -148,12 +148,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 22,
+          "target": 44,
           "label": "Crush shells"
         },
         {
           "stat": "delivered.seats",
-          "target": 5,
+          "target": 9,
           "label": "Feed it seats",
           "lot": true
         }
@@ -165,12 +165,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 27,
+          "target": 54,
           "label": "Crush shells"
         },
         {
           "stat": "earned",
-          "target": 60000,
+          "target": 111000,
           "label": "Earn ${target}",
           "lot": true
         }
@@ -182,12 +182,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 32,
+          "target": 65,
           "label": "Crush shells"
         },
         {
           "stat": "delivered.doors",
-          "target": 10,
+          "target": 18,
           "label": "Feed it doors",
           "lot": true
         }
@@ -199,12 +199,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 38,
+          "target": 77,
           "label": "Crush shells"
         },
         {
           "stat": "delivered.engines",
-          "target": 5,
+          "target": 9,
           "label": "Feed it engines",
           "lot": true
         }
@@ -216,12 +216,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 44,
+          "target": 90,
           "label": "Crush shells"
         },
         {
           "stat": "rust_cut",
-          "target": 24,
+          "target": 44,
           "label": "Cut rusted bolts",
           "lot": true
         }
@@ -233,12 +233,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 51,
+          "target": 104,
           "label": "Crush shells"
         },
         {
           "stat": "earned",
-          "target": 550000,
+          "target": 1017500,
           "label": "Earn ${target}",
           "lot": true
         }
@@ -250,12 +250,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 59,
+          "target": 120,
           "label": "Crush shells"
         },
         {
           "stat": "delivered.wheels",
-          "target": 30,
+          "target": 55,
           "label": "Feed it wheels",
           "lot": true
         }
@@ -267,12 +267,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 68,
+          "target": 138,
           "label": "Crush shells"
         },
         {
           "stat": "delivered.engines",
-          "target": 8,
+          "target": 14,
           "label": "Feed it engines",
           "lot": true
         }
@@ -284,12 +284,12 @@
       "tasks": [
         {
           "stat": "crushed",
-          "target": 78,
+          "target": 158,
           "label": "Crush shells"
         },
         {
           "stat": "earned",
-          "target": 3200000,
+          "target": 5920000,
           "label": "Earn ${target}",
           "lot": true
         }

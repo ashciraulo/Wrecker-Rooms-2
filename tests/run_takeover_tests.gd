@@ -31,7 +31,7 @@ func run() -> void:
 	ws.get_node("Horror").director.auto_scares = false
 	GameState.start_shift()
 	var previous := -1
-	for n in 110:
+	for n in 195:
 		if GameState.all_quotas_done():
 			break
 		if previous != GameState.quota_index:
@@ -63,28 +63,28 @@ func run() -> void:
 		# Accelerate only the press animation and the delay between cars.
 		car.queue_free()
 		ws.spawn_car(bay, [], null, false)
+		await get_tree().process_frame
 		await get_tree().physics_frame
 		check(takeover.stage == mini(8,(GameState.quota_index+1)/2),"correct stage")
+	print("Shells processed: ", GameState.get_stat(&"crushed"))
 	check(GameState.all_quotas_done(),"all lots achievable")
 	check(GameState.fleet_limit()==8 and GameState.can_fit("Wreck"),"full fleet")
 	check(takeover.stage == 8,"full takeover")
 	for mesh in takeover.get_child(0).get_children():
 		check(mesh.visible,"all waves revealed")
-	GameState.clock_out()
 	await get_tree().process_frame
-	check(get_tree().paused and takeover.finale.visible and not ws.player.input_enabled,"ending stops work")
-	takeover.finale._next_beat()
-	takeover.finale.skip()
-	takeover.finale._close()
-	await get_tree().create_timer(1.4).timeout
-	check(ws.player.input_enabled and not get_tree().paused,"play resumes")
+	await get_tree().process_frame
+	check(not get_tree().paused and ws.player.input_enabled and takeover.passage_open
+			and not GameState.shift_active and not takeover.finale.visible, "last lot opens the passage")
+	check(ws.chute.swallowed,"living intake")
 	var state := ws.get_save_state()
 	var model: StringName = ws.cars[0].def.id
 	ws.queue_free()
 	await get_tree().process_frame
 	ws = Workshop.new()
 	ws.use_save = false
-	add_child(ws)
+	get_tree().root.add_child(ws)
+	get_tree().current_scene = ws
 	for car in ws.cars:
 		car.queue_free()
 	ws._restore_world(state)
@@ -101,7 +101,30 @@ func run() -> void:
 		p.camera.look_at(pair[1])
 		p._update_target()
 		check(p.get_target() == pair[2],"accessible after takeover " + str(pair[2]))
-	ws.queue_free()
+	p.global_position = Vector3(0,.04,-5.5)
+	p.camera.rotation = Vector3.ZERO
+	p.rotation = Vector3.ZERO
+	await get_tree().physics_frame
+	Input.action_press(&"move_forward")
+	for i in 50:
+		await get_tree().physics_frame
+		if get_tree().paused:
+			break
+	Input.action_release(&"move_forward")
+	takeover = ws.get_node("Takeover")
+	check(get_tree().paused and takeover.entering and takeover.finale.visible,"walk into the mouth")
+	if takeover.entering:
+		var screen: EndingScreen = takeover.finale
+		screen._next_beat()
+		screen._start_credits()
+		screen._credits.position.y = -10000
+		screen._process(.016)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		check(not get_tree().paused and get_tree().current_scene != null
+				and get_tree().current_scene.scene_file_path == "res://scenes/title.tscn","credits to title")
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
 	await get_tree().create_timer(3.).timeout
 	print(checks," checks, ",failures," failed")
 	get_tree().quit(int(failures > 0))

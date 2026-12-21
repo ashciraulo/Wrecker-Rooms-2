@@ -20,6 +20,7 @@ func _run() -> void:
 		current = t
 		GameState.reset()
 		await call(t)
+	await get_tree().create_timer(2.0).timeout # Let the last voices drain before engine shutdown.
 	print("\n%d audio checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
 

@@ -141,8 +141,8 @@ for face in [2,3]:
         for i in range(7):
             r=.46+i*.117
             tube('muscle' if i%2 else 'sinew',[wall(face,x+cos(a)*r*1.14,y+sin(a)*r*.74,.94-.064*i+.07*sin(4*a)) for a in [k*tau/28 for k in range(29)]],.123,9,2,.09)
-        for mat,r,d in [('spawn',.47,.82),('amber',.30,1.07),('void',.24,1.16)]:
-            bulb(mat,wall(face,x,y,d),(.19,r,r*(.24 if mat=='void' else 1)),.018,30)
+        for mat,r,d in [('spawn',.47,.82),('amber',.30,1.07),('pupil',.24,1.16)]:
+            bulb(mat,wall(face,x,y,d),(.19,r,r*(.24 if mat=='pupil' else 1)),.018,30)
 # Arched rib cage over the three wrecking stations
 for i in range(11):
     stage=5+i%4
@@ -195,11 +195,58 @@ for col,width in [(-8.9,1.4),(-4.05,1.64),(.27,.7),(3.95,1.72),(8.82,1.56)]:
         for i in range(3):
             b=R(.04,.15)
             bulb('spawn' if i==1 else 'bruise',(x,1.93+.46*sin(k*.5)+R(-.39,.37),7.69),(b,b*1.4,b),.115,12)
-stage=8
-for i in range(16):
-    a=tau*i/16
-    tube('enamel',[(-6.5+cos(a)*r,1.175+sin(a)*r*.46,7.71-z) for r,z in [(.79,0),(.72,.09),(.54,.15),(.46,.09)]],[.058,.074,.046,.002],9,3)
+# The hopper grows its own lining. The elliptical opening slopes toward the player.
+stage=7
+def lip(a,r,h):
+    return (-6.5+cos(a)*r,1.12+.27*sin(a)*r+h,7.31+.69*sin(a)*r)
+for j in range(13):
+    ring=[lip(i*tau/48, .98-j*.032, .045*sin(i*.8+j)-max(0,j-5)*.066) for i in range(49)]
+    tube('muscle' if j%2 else 'sinew',ring,.125,11,2,.1)
+bulb('void',(-6.5,.73,7.31),(.78,.12,.5),0,30)
+for k in range(35):
+    a=k*tau/35
+    start=lip(a,1,0)
+    x,y,z=start
+    tube('muscle' if k%3 else 'bruise',[(x+.05,.02,z),(x,.38,z-.02),(x-.03,y-.27,z),(x,y,z),lip(a,.88,.05)],[.1,.157,.128,.103,.06],11,4,.09)
+    tube('enamel',[lip(a,.94,-.04),lip(a,.87,.12),lip(a+.04,.78,.16),lip(a+.081,R(.57,.73),.04)],[.065,.067,.038,.001],10,4,.03)
+for k in range(18):
+    x=R(-7.47,-5.53)
+    tube('sinew' if k%2 else 'muscle',[(x,1,7.9),(x+.14,1.65,7.79),(x-.14,2.41,7.72),(x,2.77,7.33),(-6.5+(x+6.5)*.63,3.16,7.49)],[.14,.164,.15,.18,.091],10,5,.15)
 save('anatomy')
+
+# The Gullet. S0 is fixed. S1..4 pivot in Godot at alternating hips and shoulders.
+stage=0
+bulb('bruise',(0,1.43,.08),(.37,.68,.39),.16,32)
+for side in [-1,1]:
+    for k in range(8):
+        y=1.02+k*.096
+        w=.26+k*.038
+        tube('bone',[(0,y,.38),(side*w,y+.15,.13),(side*w,y,-.15),(side*.22,y-.07,-.34),(.06*side,y-.14,-.36)],[.072,.056,.046,.03,.001],9,5)
+    for k in range(6):
+        tube('sinew',[(.24*side,1.68,.1),((.43+.063*k)*side,2.04,.07),((.56+.085*k)*side,2.34,-.03),((.51+.11*k)*side,R(2.4,2.95),-.22)],[.11,.085,.035,.002],9,6,.12)
+    for k in range(3):
+        bulb('amber',(.36*side,1.81+k*.107,-.41),(.045,.039,.046),.02)
+        bulb('pupil',(.36*side,1.81+k*.107,-.447),(.012,.032,.014),0)
+bulb('void',(0,1.85,-.32),(.36,.59,.19),.025,36)
+def maw(a,r,h):
+    return (.34*cos(a)*r,1.84+.58*sin(a)*r,-.46-h+.05*sin(a*3))
+for i in range(6):
+    tube('sinew' if i%2 else 'muscle',[maw(k*tau/40,.69+i*.08,.058*sin(k*.93+i)) for k in range(41)],.063,10,3,.16)
+for n,r in [(32,1),(23,.74)]:
+    for i in range(n):
+        a=i*tau/n
+        tube('enamel',[maw(a,r,.015),maw(a,r-.09,.11),maw(a+.12,r*R(.33,.66),.078)],[.044,.031,.001],9,5)
+for side in [-1,1]:
+    stage=1 if side<0 else 3
+    tube('muscle',[(.19*side,1.17,.02),(.4*side,.84,-.23),(.31*side,.38,.2),(.33*side,.08,.01)],[.19,.118,.057,.083],14,6,.12)
+    for i in range(3):
+        tube('bone',[(.32*side,.14,.08),((.27+i*.064)*side,.061,-.033),((.21+i*.113)*side,.022,-.22)],[.056,.038,.001])
+    stage+=1
+    tube('sinew',[(.35*side,1.67,.1),(.82*side,1.32,.24),(.68*side,.69,-.41),(.55*side,.46,-.48)],[.154,.112,.07,.104],13,6,.13)
+    for i in range(5):
+        x=(.46+i*.05)*side
+        tube('bone',[(.56*side,.52,-.48),(x,.34,-.6),(x*1.16,.15,-.78),(x,.11,-.92)],[.052,.033,.021,.001],9,4)
+save('gullet')
 
 # Hand tools. In local coordinates the working end is forward (-Z).
 stage=0
@@ -220,20 +267,31 @@ def drum(mat,c,r,l,n=24,yaxis=False):
     h=l/2
     lathe(mat,c,[(-h,0),(-h,r),(h,r),(h,0)],n,yaxis)
 def glove(gun=False):
-    y=-.087 if gun else -.023
-    z=.039 if gun else .092
-    bulb('hide',(.022,y,z),(.055,.041,.067),.026,24)
-    tube('hide',[(.039,y,z+.008),(.06,y-.011,z+.064),(.097,y-.049,z+.168)],[.046,.047,.068],18)
+    # Palm faces the grip. Fingers wrap from the outer hand to the palm,
+    # thumb crosses the index, wrist exits down and towards the camera.
+    def local(x,y,z):
+        if gun: return (x,z-.099,.033-y)
+        return (x,y,.096+z)
+    bulb('hide',local(.032,-.006,.002),(.038,.05,.059),.017,28)
+    wrist=(.076,-.183,.12) if gun else (.088,-.073,.18)
+    fore=(.157,-.265,.27) if gun else (.17,-.152,.31)
+    tube('hide',[local(.041,-.012,.015),wrist,fore],[.049,.052,.071],22,5)
     for i in range(4):
-        k=(i-1.5)*.022
-        o=V((0,y+k if gun else y,z if gun else z+k))
-        pts=[(.048,0,.035),(.006,0,.036),(-.024,0,.014),(-.022,0,-.013),(.003,0,-.023)] if gun else [(.039,.009,0),(.009,-.014,0),(-.022,.003,0),(-.026,.033,0),(-.014,.041,0)]
-        tube('hide',[o+V(p) for p in pts],[.016,.015,.014,.012,.006],12)
-    tube('hide',[(.048,y+.01,z+.033),(.021,y+.04,z+.025),(-.007,y+.052,z-.01),(-.012,y+.045,z-.039)],[.024,.02,.017,.008],14)
-    for i in range(7):
-        bulb('cord',(.022-i*.005,y+.057,z+.018-i*.006),(.0013,.0015,.002),0,8)
-    for i in range(3):
-        tube('cord',[(.014,y-.009,z+.071+i*.008),(.028,y+.024,z+.074+i*.008),(.08,y+.029,z+.082+i*.008),(.109,y+.007,z+.078+i*.008)],.003,8)
+        z=-.038+i*.025
+        r=.0145-i*.0006
+        points=[(.041,-.01),(.025,-.033),(-.008,-.036),(-.033,-.018),(-.034,.01),(-.015,.025),(-.004,.028)]
+        if gun and i==3: points=[(.04,0),(.028,.035),(.013,.061),(-.013,.068),(-.03,.048),(-.024,.026)]
+        tube('hide',[local(x,y,z) for x,y in points],[r*1.21]+[r]*(len(points)-2)+[.003],14,4)
+        for j in [2,3]:
+            x,y=points[j]
+            tube('cord',[local(x-.011,y-.001,z-.008),local(x-.012,y-.006,z),local(x-.011,y-.001,z+.008)],.0012)
+    thumb=[(.057,.005,.033),(.04,.036,.021),(.017,.044,-.005),(-.009,.043,-.023),(-.024,.03,-.031)]
+    if gun: thumb=[(.045,-.01,-.02),(.038,-.036,-.011),(.008,-.045,.01),(-.02,-.038,.019),(-.032,-.018,.021)]
+    tube('hide',[local(*v) for v in thumb],[.027,.024,.02,.017,.005],18,5)
+    for t in [.025,.081,.124]:
+        center=V(wrist).lerp(V(fore),t)
+        v=(V(fore)-V(wrist)).normalized()
+        tube('cord' if t!=.081 else 'rubber',[center-.005*v,center+.005*v],.058,24)
 # Forged crescent with inset web, ground faces, stamped size and safety tape
 outline=[(-.014,.145),(-.014,-.091),(-.022,-.12),(-.048,-.144),(-.053,-.17),(-.045,-.198),(-.036,-.201),(-.025,-.162),(.005,-.154),(.027,-.172),(.016,-.211),(.029,-.207),(.049,-.184),(.051,-.155),(.043,-.138),(.018,-.115),(.014,.14)]
 stamp('steel',outline,.021)

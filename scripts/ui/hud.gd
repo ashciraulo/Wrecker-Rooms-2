@@ -184,6 +184,8 @@ func _update_shift(delta: float) -> void:
 
 
 func _on_clocked_out(day: int, summary: Dictionary) -> void:
+	if GameState.all_quotas_done():
+		return
 	var lines := PackedStringArray(["DAY %d DONE" % day,
 		"Earned $%d   Parts in the Chute: %d" % [summary.earned, summary.delivered]])
 	if summary.overtime > 0.5:
@@ -252,7 +254,7 @@ func _refresh_hands() -> void:
 func _refresh_quota() -> void:
 	var q := GameState.current_quota()
 	if q.is_empty():
-		quota_label.text = "CLOCK OUT" if not GameState.flags.get("finished", false) else ""
+		quota_label.text = "Walk into the centre mouth"
 		return
 	var lines := PackedStringArray([q.title])
 	for t in q.tasks:

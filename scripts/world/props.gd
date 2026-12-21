@@ -25,6 +25,8 @@ class TimeClock extends Node3D:
 			face.text = "IN"
 
 	func get_prompt(_player) -> String:
+		if GameState.all_quotas_done():
+			return "Shift complete"
 		if GameState.play_time < _ready_at:
 			return "Stamping card..."
 		if not GameState.shift_active:
@@ -38,7 +40,7 @@ class TimeClock extends Node3D:
 		return 1.0 if GameState.shift_active and not GameState.is_time_up() else 0.0
 
 	func interact(_player) -> void:
-		if GameState.play_time < _ready_at:
+		if GameState.all_quotas_done() or GameState.play_time < _ready_at:
 			return
 		_ready_at = GameState.play_time + 0.85
 		Sfx.play_3d(&"clock_punch", global_position, -2.0, 1.0, 0.03)
@@ -105,7 +107,7 @@ class QuotaBoard extends Node3D:
 		var lines := PackedStringArray()
 		if q.is_empty():
 			header.text = "TARGET MET"
-			lines = PackedStringArray(["Clock out."])
+			lines = PackedStringArray(["The middle shutter is open."])
 		else:
 			header.text = q.title
 			for t in q.tasks:

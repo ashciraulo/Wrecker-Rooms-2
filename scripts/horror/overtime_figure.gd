@@ -1,12 +1,6 @@
 class_name OvertimeFigure
 extends Node3D
-## "The Overtime": what comes onto the floor when you stay past the bell. Too tall, too thin,
-## in work overalls and a hi-vis vest that catches what little light there is, with a blank
-## time card where its face should be. It walks through cars and benches as if they
-## weren't there, and it gets faster the longer you stay.
-##
-## It never runs the first few seconds, so the player always sees it coming.
-
+## The Gullet emerges when the lights drop. Its forelimbs drag behind the hind legs.
 signal caught
 
 const HEIGHT := 2.3
@@ -39,6 +33,13 @@ func _ready() -> void:
 	# Faces -Z like the player; look_at points it at its target.
 	for m in _body.find_children("*", "MeshInstance3D", true, false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _process(_delta: float) -> void:
+	var breath := sin(GameState.play_time * (5.4 if hunting else 2.75))
+	_body.scale.y = 1.0 + .023 * breath
+	for i in [1,3]:
+		_limbs[i].rotation.z = (1 if i == 1 else -1) * .12 * breath
 
 
 func stride(step: float) -> void:
@@ -74,7 +75,7 @@ func _physics_process(delta: float) -> void:
 		_step_dist -= 1.3
 		Sfx.play_3d(&"step", global_position, 6.0, 0.55, 0.05)
 		if randf() < 0.3:
-			Sfx.play_3d(&"ratchet_click", global_position + Vector3.UP * 1.2, -4.0, 0.5, 0.1)
+			Sfx.play_3d(&"chute_swallow", global_position + Vector3.UP * 1.2, -4.0, 0.5, 0.1)
 
 
 func _face(p: Vector3) -> void:

@@ -23,6 +23,7 @@ const CREDITS := [
 const SCROLL_SPEED := 22.0
 
 var is_showing := false
+var to_title := false
 var _bg: ColorRect
 var _title: Label
 var _lines: Label
@@ -30,6 +31,7 @@ var _credits: Label
 var _hint: Label
 var _waiting := false
 var _scroll := false
+var _scroll_speed := SCROLL_SPEED
 var _beats: Array = []
 var _ending: Array = []
 var _delay := 0.0
@@ -131,6 +133,18 @@ func stage(world: Workshop, subject: Node3D, eye: Vector3, aim: Vector3, beats: 
 	_next_beat()
 
 
+func start_descent() -> void:
+	_hint.hide()
+	var score := AudioStreamPlayer.new()
+	add_child(score)
+	score.stream = preload("res://assets/score/BeyondTheTeeth.ogg")
+	score.volume_db = -6. + linear_to_db(Sfx.get_volume(&"Music"))
+	score.play()
+	var descent := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	descent.tween_property(_camera,"position",Vector3(0,1.53,-7.34),3.2).set_trans(Tween.TRANS_SINE)
+	descent.tween_callback(_next_beat)
+
+
 func _next_beat() -> void:
 	if _beats.is_empty():
 		_hint.visible = false
@@ -203,6 +217,11 @@ func _start_credits() -> void:
 	_credits.visible = true
 	_credits.position.y = get_viewport().get_visible_rect().size.y + 10.0 if is_inside_tree() else 500.0
 	_scroll = true
+	if to_title:
+		# The descent and the reveal use the first 17 seconds of the minute-long score.
+		_scroll_speed = (_credits.position.y + _credits.size.y + 10.) / 43.
+		_hint.text = "E  /  X     SKIP CREDITS"
+		_hint.show()
 
 
 func _process(delta: float) -> void:
@@ -210,15 +229,27 @@ func _process(delta: float) -> void:
 	_hint.modulate.a = 1.0 if _delay == 0 else 0.0
 	if not _scroll:
 		return
-	_credits.position.y -= SCROLL_SPEED * delta
+	_credits.position.y -= _scroll_speed * delta
 	if _credits.position.y + _credits.size.y < -10.0:
 		_scroll = false
 		_credits.visible = false
+		if to_title:
+			_return_to_title()
+			return
 		_waiting = true
 		_hint.visible = true
 
 
+func _return_to_title() -> void:
+	is_showing = false
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
 func skip() -> void:
+	if to_title:
+		_return_to_title()
+		return
 	if _tween and _tween.is_valid():
 		_tween.kill()
 	_caption.hide()
@@ -238,7 +269,7 @@ func _input(event: InputEvent) -> void:
 			_close()
 		elif _scroll:
 			skip()
-		elif _caption.visible:
+		elif _caption.visible and not to_title:
 			_next_beat()
 
 
