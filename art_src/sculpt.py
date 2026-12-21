@@ -44,6 +44,9 @@ def tube(mat,path,r,n=9,res=3,rib=0):
         return points[i]+(u*cos(a)+v*sin(a))*max(.0001,radii[i])*(1+rib*(sin(6*a+9*t)+.6*cos(i*2.7)))
     grid(mat,len(points)-1,n,section)
 def save(name,tool=False):
+    if '--gullet-only' in __import__('sys').argv and name!='gullet':
+        geo.clear()
+        return
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     for (k,mat),(v,f) in geo.items():
@@ -216,36 +219,51 @@ save('anatomy')
 
 # The Gullet. S0 is fixed. S1..4 pivot in Godot at alternating hips and shoulders.
 stage=0
-bulb('bruise',(0,1.43,.08),(.37,.68,.39),.16,32)
+# Upright pelvis, pinched waist, flared thorax and a split jaw on a distinct neck.
+bulb('bruise',(0,1.07,.015),(.264,.2,.18),.064,32)
+tube('muscle',[(0,1.1,0),(0,1.29,0),(0,1.56,.023),(0,1.76,.018),(0,1.94,-.038)],
+     [.18,.153,.234,.174,.104],24,6,.077)
+bulb('bruise',(0,1.62,.02),(.35,.258,.185),.054,32)
+bulb('muscle',(0,2.105,-.079),(.207,.266,.202),.094,30)
 for side in [-1,1]:
-    for k in range(8):
-        y=1.02+k*.096
-        w=.26+k*.038
-        tube('bone',[(0,y,.38),(side*w,y+.15,.13),(side*w,y,-.15),(side*.22,y-.07,-.34),(.06*side,y-.14,-.36)],[.072,.056,.046,.03,.001],9,5)
-    for k in range(6):
-        tube('sinew',[(.24*side,1.68,.1),((.43+.063*k)*side,2.04,.07),((.56+.085*k)*side,2.34,-.03),((.51+.11*k)*side,R(2.4,2.95),-.22)],[.11,.085,.035,.002],9,6,.12)
+    tube('bone',[(.06*side,1.69,-.21),(.225*side,1.79,-.145),(.39*side,1.735,.006)],[.016,.047,.062])
+    for k in range(7):
+        y=1.274+k*.065
+        w=.181+.145*sin(.27+k*.36)
+        tube('bone',[(0,y,.19),(side*w,y+.105,.045),(side*w*.86,y+.028,-.109),(side*.096,y-.012,-.208),(.035*side,y+.02,-.22)],[.046,.035,.025,.02,.003],10,5)
+    for k in range(5):
+        tube('sinew',[(.22*side,1.65,.07),((.235+.04*k)*side,1.85,.12),((.245+.057*k)*side,2,.11),((.21+.093*k)*side,R(2.04,2.32),.03)],[.064,.046,.021,.001],10,6,.11)
     for k in range(3):
-        bulb('amber',(.36*side,1.81+k*.107,-.41),(.045,.039,.046),.02)
-        bulb('pupil',(.36*side,1.81+k*.107,-.447),(.012,.032,.014),0)
-bulb('void',(0,1.85,-.32),(.36,.59,.19),.025,36)
+        bulb('amber',(.194*side,2.068+k*.061,-.209),(.03,.026,.034),.02)
+        bulb('pupil',(.194*side,2.068+k*.061,-.238),(.009,.022,.008),0)
+bulb('void',(0,2.05,-.22),(.193,.308,.102),.025,36)
 def maw(a,r,h):
-    return (.34*cos(a)*r,1.84+.58*sin(a)*r,-.46-h+.05*sin(a*3))
+    return (.182*cos(a)*r,2.049+.299*sin(a)*r,-.293-h+.021*sin(a*3))
 for i in range(6):
-    tube('sinew' if i%2 else 'muscle',[maw(k*tau/40,.69+i*.08,.058*sin(k*.93+i)) for k in range(41)],.063,10,3,.16)
-for n,r in [(32,1),(23,.74)]:
+    tube('sinew' if i%2 else 'muscle',[maw(k*tau/40,.69+i*.08,.027*sin(k*.93+i)) for k in range(41)],.033,10,3,.16)
+for n,r in [(28,1),(19,.74)]:
     for i in range(n):
         a=i*tau/n
-        tube('enamel',[maw(a,r,.015),maw(a,r-.09,.11),maw(a+.12,r*R(.33,.66),.078)],[.044,.031,.001],9,5)
+        tube('enamel',[maw(a,r,.008),maw(a,r-.09,.069),maw(a+.12,r*R(.33,.66),.046)],[.025,.016,.001],9,5)
 for side in [-1,1]:
     stage=1 if side<0 else 3
-    tube('muscle',[(.19*side,1.17,.02),(.4*side,.84,-.23),(.31*side,.38,.2),(.33*side,.08,.01)],[.19,.118,.057,.083],14,6,.12)
-    for i in range(3):
-        tube('bone',[(.32*side,.14,.08),((.27+i*.064)*side,.061,-.033),((.21+i*.113)*side,.022,-.22)],[.056,.038,.001])
+    def limb(mat,path,width):
+        tube(mat,[(side*x,y,z) for x,y,z in path],width,16,5,.07)
+    limb('muscle',[(.142,1.074,0),(.17,.899,-.013),(.196,.574,-.087),(.21,.395,.02),(.235,.105,.02)],[.134,.142,.082,.093,.054])
+    limb('sinew',[(.22,1.09,.01),(.266,.874,-.031),(.226,.591,-.135),(.235,.184,-.015)],[.032,.052,.034,.021])
+    bulb('bone',(.196*side,.581,-.15),(.066,.081,.032))
+    bulb('bruise',(.236*side,.083,-.045),(.086,.076,.164))
+    for i in range(4):
+        limb('bone',[(.212+i*.02,.098,-.065),(.178+i*.043,.062,-.18),(.163+i*.049,.023,-.27+i*.015)],[.034,.026,.001])
     stage+=1
-    tube('sinew',[(.35*side,1.67,.1),(.82*side,1.32,.24),(.68*side,.69,-.41),(.55*side,.46,-.48)],[.154,.112,.07,.104],13,6,.13)
-    for i in range(5):
-        x=(.46+i*.05)*side
-        tube('bone',[(.56*side,.52,-.48),(x,.34,-.6),(x*1.16,.15,-.78),(x,.11,-.92)],[.052,.033,.021,.001],9,4)
+    bulb('muscle',(.38*side,1.694,.01),(.143,.148,.139),.09,24)
+    limb('sinew',[(.38,1.71,.01),(.453,1.534,.012),(.487,1.252,.058),(.476,1.145,-.023),(.44,.899,-.153)],[.094,.106,.061,.084,.039])
+    limb('muscle',[(.427,1.713,-.046),(.455,1.48,-.074),(.469,1.269,.025),(.424,1.124,-.065),(.423,.865,-.169)],[.051,.055,.04,.036,.02])
+    bulb('bruise',(.446*side,.836,-.179),(.057,.104,.085))
+    limb('sinew',[(.436,.87,-.216),(.381,.789,-.277),(.35,.744,-.258)],[.037,.024,.004])
+    for i in range(4):
+        z=-.24+.04*i
+        limb('bone',[(.449,.818,z),(.45+i*.011,.71,z-.014),(.403+i*.022,.6+.019*i,z),(.357+i*.018,.583+.019*i,z+.027)],[.027,.021,.013,.001])
 save('gullet')
 
 # Hand tools. In local coordinates the working end is forward (-Z).

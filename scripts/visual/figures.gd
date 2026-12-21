@@ -8,7 +8,7 @@ static func overtime(host: Node3D) -> Array[Node3D]:
 	host.add_child(model)
 	var limbs: Array[Node3D] = []
 	for side in [-1,1]:
-		for joint in [Vector3(.19*side,1.17,.02),Vector3(.35*side,1.67,.1)]:
+		for joint in [Vector3(.142*side,1.074,0),Vector3(.38*side,1.71,.01)]:
 			var pivot := Node3D.new()
 			host.add_child(pivot)
 			pivot.position = joint

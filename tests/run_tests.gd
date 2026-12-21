@@ -17,7 +17,7 @@ func _run() -> void:
 	gs = GameState
 	Prop.muted = true
 	gs.autosave_enabled = false
-	for t in [&"test_fleet", &"test_car_data", &"test_tools", &"test_economy", &"test_quotas",
+	for t in [&"test_wrecker_backlog", &"test_fleet", &"test_car_data", &"test_tools", &"test_economy", &"test_quotas",
 			&"test_strip_and_deliver", &"test_dual_tool", &"test_blocked_parts", &"test_chute_catches_parts", &"test_carry_rules", &"test_hold_to_scrap", &"test_repeatable_upgrades", &"test_trolley", &"test_gofer_delivers", &"test_old_save_format", &"test_parts_pop_clear", &"test_shift_cycle", &"test_off_the_clock", &"test_powerups", &"test_failure_reload", &"test_car_shells", &"test_easy_pickups", &"test_no_wobble", &"test_save_roundtrip", &"test_catalogue_tabs", &"test_prop_waits_for_catalogue", &"test_prop_area_lines"]:
 		current = t
 		gs.reset()
@@ -753,4 +753,33 @@ func test_fleet() -> void:
 			break
 	await get_tree().create_timer(0.6).timeout
 	check(gs.get_stat(&"delivered.engines") == 1, "heavy engine credited once")
+	await _free(ws)
+
+func test_wrecker_backlog() -> void:
+	gs.from_dict({"owned":{"gofer":2,"crowbar":1,"angle_grinder":1},"fleet":["Wreck","Wreck"],"quota_index":10})
+	var ws = await _workshop()
+	ws.get_node("Horror").director.auto_scares = false
+	var shell: Car = ws.cars[0]
+	for i in 34:
+		var engine := Part.create(shell.def.get_part(&"engine"),Color.GRAY,shell.def.id)
+		ws.add_child(engine)
+		engine.global_position = Vector3(i%9-4, .4, 2+i/9)
+		engine.make_loose()
+	check(get_tree().get_node_count_in_group("loose_parts") >= 32,"recreate congested floor")
+	for bot in ws.gofers:
+		bot.set_physics_process(false)
+		bot._find_work()
+		check(bot._car == shell,"claim work with loose engines")
+	for step in 3000:
+		for bot in ws.gofers:
+			bot._physics_process(.1)
+		if shell.is_crushed:
+			break
+	check(shell.is_crushed and shell.parts.is_empty(),"wreckers finish a shared car despite backlog")
+	check(gs.get_stat(&"crushed")==1,"shared shell is only credited once")
+	for step in 120:
+		for bot in ws.gofers:
+			bot._physics_process(.1)
+	for bot in ws.gofers:
+		check(bot._car == ws.cars[1] and is_instance_valid(bot._bolt),"starts stripping the next car")
 	await _free(ws)

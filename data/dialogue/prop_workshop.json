@@ -1,55 +1,10 @@
 {
-  "intro": [
-    "Clock in by the board. I'll open the shutters when the last lot clears."
-  ],
-  "first_bolt": [],
-  "first_part": [],
-  "first_deposit": [],
-  "blocked_hint": [
-    "Something’s in the way. Try the part above it."
-  ],
-  "first_crush": [],
-  "first_engine": [],
-  "bought_dual_spanners": [],
-  "bought_ratchet": [],
-  "bought_engine_hoist": [],
-  "clock": [],
-  "idle": [],
-  "quota_1_done": [
-    "You finished early. I let another one in."
-  ],
-  "quota_2_done": [],
-  "quota_3_done": [],
-  "quota_4_done": [],
-  "bought_sack_trolley": [],
-  "bought_gofer": [],
-  "bought_gofer_speed": [],
-  "first_gofer_delivery": [
-    "There. Now you can do two at once."
-  ],
-  "time_up": [],
-  "clocked_out": [],
-  "used_coffee": [],
-  "used_overdrive": [],
-  "radio_rule_intro": [
-    "If the radio goes quiet, switch it back on."
-  ],
-  "radio_first_outage": [],
-  "radio_back": [],
-  "overtime_first": [],
-  "batch_6": [
-    "That sound? Just the pipes."
-  ],
-  "batch_12": [
-    "Leave the lights on tonight."
-  ],
-  "batch_16": [
-    "I can feel your footsteps."
-  ],
-  "glue_hint": [
-    "Try the crowbar."
-  ],
-  "rust_hint": [
-    "You’ll need a grinder."
-  ]
+  "intro": ["Clock in by the board. I'll be here if you need me."],
+  "first_gofer_delivery": ["You can stay at the car. It'll bring me the rest."],
+  "radio_rule_intro": ["If the radio cuts out, switch it back on. Quickly."],
+  "batch_6": ["Does it still smell like oil in there?"],
+  "batch_12": ["I used to have to listen through the walls."],
+  "batch_16": ["I can feel your footsteps."],
+  "glue_hint": ["That's glued down. You'll need a crowbar."],
+  "rust_hint": ["Rusted solid. You'll need the angle grinder."]
 }

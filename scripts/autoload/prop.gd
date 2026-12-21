@@ -1,10 +1,10 @@
 extends Node
-## The Proprietor's PA voice. Text-only for now: queues subtitle lines for the HUD.
+## One queue feeds both the HUD and the PA voice.
 
 signal line_started(text: String, duration: float)
 signal queue_finished
 
-## Prop's lines, one file per area. Later files add events (and win on clashes).
+## Only events with workshop dialogue can start an announcement.
 const DIALOGUE_PATHS := ["res://data/dialogue/prop_workshop.json"]
 
 var lines: Dictionary = {}
@@ -42,11 +42,10 @@ func event_random(name: String) -> bool:
 
 
 func say(text: String) -> void:
-	if muted:
+	if muted or text.strip_edges().is_empty():
 		return
 	_queue.append(text)
 	if not _speaking and not held:
-		Sfx.play_2d(&"pa_chime", -8.0)
 		_next()
 
 
@@ -68,7 +67,6 @@ func hold(on: bool) -> void:
 			_timer = 0.0
 			queue_finished.emit()
 	elif not _queue.is_empty() and not _speaking and not muted:
-		Sfx.play_2d(&"pa_chime", -8.0)
 		_next()
 
 
@@ -81,6 +79,8 @@ func skip() -> void:
 
 
 func clear() -> void:
+	if _speaking:
+		queue_finished.emit()
 	_queue.clear()
 	_current = ""
 	held = false

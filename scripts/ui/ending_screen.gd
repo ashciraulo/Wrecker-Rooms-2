@@ -128,8 +128,6 @@ func stage(world: Workshop, subject: Node3D, eye: Vector3, aim: Vector3, beats: 
 	_hint.add_theme_constant_override("outline_size",5)
 	_hint.text = "E  /  X     CONTINUE"
 	_hint.visible = true
-	if not Prop.muted and not _beats.is_empty():
-		Sfx.play_2d(&"pa_chime", -10.0)
 	_next_beat()
 
 

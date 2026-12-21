@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Wrecker Rooms - The Workshop"
 config/description="First-person incremental horror. Your shift never ends."
-config/version="0.7.0-workshop"
+config/version="0.7.1-workshop"
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

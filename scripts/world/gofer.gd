@@ -1,8 +1,7 @@
 class_name Gofer
 extends Node3D
 ## A small wheeled helper that ferries loose parts to the Workshop's Chute, one at a time.
-## Gofers go anywhere the player has unlocked: down the hallways into the areas and back,
-## opening doors on the way. Each unit has one assignment between refits.
+## Each unit has one assignment between refits.
 ## It has no physics body: it never blocks the player or knocks parts around.
 
 const BASE_SPEED := 2.2
@@ -306,7 +305,7 @@ func _next_bolt(car: Car) -> Bolt:
 		if not part.attached or not part.blocked_by().is_empty():
 			continue
 		for b in part.remaining_bolts():
-			if b.needs_tool() != &"":
+			if not b.is_workable() or b.needs_tool() != &"":
 				continue
 			if workshop.gofers.any(func(g): return g != self and g._bolt == b):
 				continue
@@ -318,40 +317,30 @@ func _next_bolt(car: Car) -> Bolt:
 
 
 func _find_car() -> void:
-	var rooms := [_latest()]
-	var backlog := {}
-	for item in get_tree().get_nodes_in_group(&"loose_parts"):
-		var room_id := _area_of(item.global_position)
-		backlog[room_id] = int(backlog.get(room_id, 0)) + 1
-	for id in rooms:
-		if backlog.get(id, 0) >= 32:
+	# Loose engines can remain indefinitely without a Heavy. They must never
+	# prevent a wrecker from claiming another car or crushing an empty shell.
+	var room: Node3D = workshop
+	for i in room.cars.size():
+		var car: Car = room.cars[i]
+		if not is_instance_valid(car) or car.is_crushed or not car.visible or car.def.id == &"speaker_box":
 			continue
-		var room: Node3D = workshop.gofer_net.area_node(id)
-		if not room:
+		if absf(car.global_position.y) > .025:
 			continue
-		for i in room.cars.size():
-			var car: Car = room.cars[i]
-			if not is_instance_valid(car) or car.is_crushed or not car.visible or car.def.id == &"speaker_box":
-				continue
-			if room is WreckArea and car.position.distance_to(room.bays[i].pos) > .06:
-				continue
-			if absf(car.global_position.y) > .25:
-				continue
-			if not car.parts.is_empty() and not _next_bolt(car):
-				continue
-			for x in [0.0, -1.05, 1.05]:
-				for side in [-1, 1]:
-					var dock := car.to_global(Vector3(x,0,side * 1.78))
-					if not workshop.gofer_net.reachable(dock):
-						continue
-					if workshop.gofers.any(func(g): return g != self and g._car == car and g._dock.distance_to(dock) < .7):
-						continue
-					_car = car
-					_start_pos = car.global_position
-					_dock = dock
-					_set_path(dock)
-					state = State.STRIP
-					return
+		if not car.parts.is_empty() and not _next_bolt(car):
+			continue
+		for x in [0.0, -1.05, 1.05]:
+			for side in [-1, 1]:
+				var dock := car.to_global(Vector3(x,0,side * 1.78))
+				if not workshop.gofer_net.reachable(dock):
+					continue
+				if workshop.gofers.any(func(g): return g != self and g._car == car and g._dock.distance_to(dock) < .7):
+					continue
+				_car = car
+				_start_pos = car.global_position
+				_dock = dock
+				_set_path(dock)
+				state = State.STRIP
+				return
 
 
 func _leave_car() -> void:

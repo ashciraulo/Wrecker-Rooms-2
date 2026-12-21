@@ -44,7 +44,6 @@ var _volumes := {&"Master": 0.8, &"SFX": 1.0, &"Ambience": 1.0, &"Music": 0.8, &
 var _last_variant: Dictionary = {}
 var _live: Dictionary = {}
 var _duck := 0.0
-var _suppress_chime_until := 0
 var _voice: Node
 
 
@@ -176,8 +175,6 @@ func play_3d(id: StringName, pos: Vector3, volume_db: float = 0.0, pitch: float 
 
 
 func play_2d(id: StringName, volume_db: float = 0.0, pitch: float = 1.0, bus: StringName = &"") -> AudioStreamPlayer:
-	if id == &"pa_chime" and Time.get_ticks_msec() < _suppress_chime_until:
-		return null
 	var s := _take(id)
 	if s == null:
 		return null
@@ -187,6 +184,8 @@ func play_2d(id: StringName, volume_db: float = 0.0, pitch: float = 1.0, bus: St
 	p.pitch_scale = pitch
 	var real: StringName = ALIASES.get(id, id)
 	p.bus = bus if bus != &"" else (&"Voice" if default_bus.get(real) == &"Voice" else &"UI")
+	if p.bus == &"Voice":
+		p.process_mode = Node.PROCESS_MODE_ALWAYS
 	_host().add_child(p)
 	_track(id, p)
 	p.play()
@@ -244,11 +243,8 @@ func _host() -> Node:
 
 
 func _on_quota_set_completed(_index: int) -> void:
-	# The jingle stands in for Prop's chime on the lines that follow.
-	play_2d(&"quota_jingle", -4.0)
-	_suppress_chime_until = Time.get_ticks_msec() + 500
-	if _voice:
-		_voice.delay_next_line(2.2)
+	# A mechanical stamp acknowledges the board. Only speech opens the PA.
+	play_2d(&"clock_punch", -4.0, .79)
 
 
 # --- Volume settings ------------------------------------------------------------------

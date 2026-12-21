@@ -44,11 +44,13 @@ func _run() -> void:
 	await shot("intake")
 	player.rotation.y = 0
 	player.camera.rotation.x = 0
-	player.position = Vector3(0,.04,4.3)
+	player.position = Vector3(0,.04,5.25)
 	var beast := OvertimeFigure.new()
 	ws.add_child(beast)
 	beast.appear(Vector3(0,0,1.5),player.position)
+	player.camera.rotation.x = -.12
 	await shot("gullet")
+	player.camera.rotation.x = 0
 	beast.queue_free()
 	GameState.quota_index = 17
 	GameState.quotas_changed.emit()

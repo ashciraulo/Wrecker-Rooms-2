@@ -332,7 +332,7 @@ func _gofers_watch() -> bool:
 
 
 func _wall_clock() -> bool:
-	var wc: Label3D = workshop.get_node_or_null("WallClock")
+	var wc = workshop.get_node_or_null("WallClock")
 	if wc == null or wc.text != "7:58":
 		return false
 	if _view_dot(wc.global_position) > 0.5:

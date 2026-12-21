@@ -1,6 +1,6 @@
 class_name OvertimeFigure
 extends Node3D
-## The Gullet emerges when the lights drop. Its forelimbs drag behind the hind legs.
+## The Gullet emerges when the lights drop. Its arms swing opposite its stride.
 signal caught
 
 const HEIGHT := 2.3
@@ -39,13 +39,13 @@ func _process(_delta: float) -> void:
 	var breath := sin(GameState.play_time * (5.4 if hunting else 2.75))
 	_body.scale.y = 1.0 + .023 * breath
 	for i in [1,3]:
-		_limbs[i].rotation.z = (1 if i == 1 else -1) * .12 * breath
+		_limbs[i].rotation.z = (1 if i == 1 else -1) * .045 * breath
 
 
 func stride(step: float) -> void:
 	_stride += step * 3.7
 	for i in 4:
-		_limbs[i].rotation.x = sin(_stride) * (.43 if i % 2 == 0 else -.31) * (1 if i < 2 else -1)
+		_limbs[i].rotation.x = sin(_stride) * (.34 if i % 2 == 0 else -.42) * (1 if i < 2 else -1)
 
 
 func current_speed() -> float:

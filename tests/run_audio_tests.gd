@@ -15,7 +15,7 @@ func _ready() -> void:
 func _run() -> void:
 	Prop.muted = true
 	for t in [&"test_manifest_loads", &"test_code_uses_real_ids", &"test_buses", &"test_variants_rotate",
-			&"test_instance_cap", &"test_volume_settings", &"test_mix", &"test_valve_range", &"test_babble", &"test_quota_jingle_replaces_chime",
+			&"test_instance_cap", &"test_volume_settings", &"test_mix", &"test_valve_range", &"test_babble", &"test_quota_and_speech",
 			&"test_workshop_ambience", &"test_recorded_line_lookup"]:
 		current = t
 		GameState.reset()
@@ -146,14 +146,22 @@ func test_babble() -> void:
 	check(q[-1][1] > q[q.size() / 2][1], "questions rise at the end")
 
 
-func test_quota_jingle_replaces_chime() -> void:
-	GameState.quota_set_completed.emit(0)
-	check(Sfx.play_2d(&"pa_chime") == null, "the chime is skipped right after the quota jingle")
-	await get_tree().create_timer(0.6).timeout
-	var p := Sfx.play_2d(&"pa_chime")
-	check(p != null, "the chime plays again afterwards")
-	if p:
-		p.queue_free()
+func test_quota_and_speech() -> void:
+	Prop.clear()
+	Prop.muted = false
+	var chimes: int = Sfx._live.get(&"pa_chime",0)
+	GameState.quota_set_completed.emit(1)
+	Prop.event("quota_2_done")
+	Prop.say("  ")
+	check(Sfx._live.get(&"pa_chime",0) == chimes, "silent lots do not chime")
+	Prop.say("There you are.")
+	Prop.say("Second line.")
+	var v = Sfx.get_node("PropVoice")
+	check(Sfx._live.get(&"pa_chime",0) == chimes+1, "one chime per announcement")
+	check(not v._schedule.is_empty() and v._schedule[-1][0] < Prop._timer, "short speech fits after a silent quota")
+	Prop.clear()
+	check(not v._pa_open and v._schedule.is_empty(),"clearing speech closes the PA")
+	Prop.muted = true
 
 
 func test_workshop_ambience() -> void:

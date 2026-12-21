@@ -105,7 +105,9 @@ func _ready() -> void:
 		for i in BAYS.size():
 			spawn_car(i, [], colors[i], false)
 		if use_save:
-			get_tree().create_timer(1.2).timeout.connect(func(): Prop.event("intro"))
+			create_tween().tween_interval(1.2).finished.connect(func():
+				if not GameState.shift_active and GameState.day == 1:
+					Prop.event("intro"))
 	var takeover := preload("res://scripts/world/takeover.gd").new()
 	takeover.name = "Takeover"
 	add_child(takeover)
@@ -765,10 +767,9 @@ func _build_props() -> void:
 	Art.box(self, Vector3(-W + 0.06, 2.05, 3.5), Vector3(0.03, 0.3, 0.04), Art.surface("wood"))
 	# Vice on the bench.
 	Art.box(self, Vector3(-W + 0.75, 1.0, 4.1), Vector3(0.22, 0.14, 0.18), Art.paint(Color(0.2, 0.32, 0.5), "painted_metal"))
-	# The wall clock that always reads 7:58.
-	Art.cylinder(self, Vector3(0, 4.25, -D + 0.05), 0.38, 0.06, Art.paint(Color(0.15, 0.15, 0.14), "painted_metal"), 16, Vector3(PI / 2, 0, 0))
-	Art.cylinder(self, Vector3(0, 4.25, -D + 0.07), 0.33, 0.04, Greybox.mat(Color(0.92, 0.9, 0.84), 0.0, false), 16, Vector3(PI / 2, 0, 0))
-	var wc := Greybox.label(self, "7:58", Vector3(0, 4.25, -D + 0.1), 0.008, Color(0.1, 0.1, 0.1), 48)
+	var wc := preload("res://scripts/world/digital_clock.gd").new()
+	wc.position = Vector3(0,4.44,-D+.14)
+	add_child(wc)
 	wc.name = "WallClock"
 	# Posters: Prop's idea of morale.
 	Art.quad(self, Vector3(-W + 0.01, 2.0, 0.0), Vector2(0.6, 0.9), Art.surface("poster_employee"), Vector3(0, PI / 2, 0))
