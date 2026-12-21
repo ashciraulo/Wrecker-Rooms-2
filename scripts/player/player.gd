@@ -643,49 +643,31 @@ func _rebuild_tool_view(tool: ToolDef) -> void:
 		tool_view.add_child(_tool_left)
 
 
+const FINISHES := {
+	"steel":["bfbbb0",1.], "oxide":["585954",.85], "mark":["ffe5ad",.3],
+	"rubber":["292825",.12], "hide":["664931",.0], "cord":["d39d55",.0],
+	"paint":["e79b20",.45]
+}
+
+
 func _make_tool_mesh(tool: ToolDef) -> Node3D:
+	var model := "impact" if tool.chains else ("ratchet" if tool.speed >= 2.0 else "spanner")
 	var root := Node3D.new()
-	var pivot := Node3D.new()
-	pivot.rotation = Vector3(deg_to_rad(-25), deg_to_rad(15), deg_to_rad(-10))
+	var pivot: Node3D = load("res://assets/takeover/%s.glb" % model).instantiate()
 	root.add_child(pivot)
-	var steel := Color(0.7, 0.7, 0.72)
-	if tool.chains:
-		# Rattle gun: a chunky pistol body in the tool's colour, a pistol grip and a socket.
-		Greybox.box_mesh(pivot, Vector3(0, 0.02, -0.02), Vector3(0.06, 0.08, 0.2), tool.color)
-		Greybox.box_mesh(pivot, Vector3(0, -0.05, 0.06), Vector3(0.045, 0.12, 0.05), Color(0.12, 0.12, 0.13))
-		Greybox.box_mesh(pivot, Vector3(0, -0.12, 0.07), Vector3(0.05, 0.04, 0.06), Color(0.25, 0.25, 0.27))  # battery
-		var sock := MeshInstance3D.new()
-		var sm := CylinderMesh.new()
-		sm.top_radius = 0.018
-		sm.bottom_radius = 0.022
-		sm.height = 0.07
-		sm.radial_segments = 8
-		sock.mesh = sm
-		sock.material_override = Greybox.mat(steel)
-		sock.position = Vector3(0, 0.02, -0.15)
-		sock.rotation.x = PI / 2
-		pivot.add_child(sock)
-	elif tool.speed >= 2.0:
-		# Ratchet: coloured grip, round head.
-		Greybox.box_mesh(pivot, Vector3(0, -0.02, 0.06), Vector3(0.035, 0.03, 0.16), tool.color)
-		Greybox.box_mesh(pivot, Vector3(0, 0, -0.07), Vector3(0.025, 0.02, 0.12), steel)
-		var head := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.03
-		cm.bottom_radius = 0.03
-		cm.height = 0.03
-		cm.radial_segments = 8
-		head.mesh = cm
-		head.material_override = Greybox.mat(steel)
-		head.position = Vector3(0, 0, -0.14)
-		pivot.add_child(head)
-	else:
-		# Spanner: flat bar with an open jaw.
-		Greybox.box_mesh(pivot, Vector3(0, 0, 0), Vector3(0.03, 0.01, 0.26), steel)
-		Greybox.box_mesh(pivot, Vector3(-0.022, 0, -0.14), Vector3(0.015, 0.012, 0.05), steel)
-		Greybox.box_mesh(pivot, Vector3(0.022, 0, -0.14), Vector3(0.015, 0.012, 0.05), steel)
-	# A hand.
-	Greybox.box_mesh(pivot, Vector3(0, -0.02, 0.1), Vector3(0.07, 0.05, 0.09), Color(0.78, 0.6, 0.48), 0.0)
+	pivot.rotation_degrees = Vector3(23, 8, -13) if tool.chains else Vector3(56, 17, 18)
+	pivot.position = Vector3(-.012,.098,.0)
+	pivot.scale = Vector3.ONE * (1.04 if tool.chains else 1.25)
+	for mesh in pivot.get_children():
+		var surface := String(mesh.name).trim_prefix("S0_")
+		var finish: Array = FINISHES[surface]
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://scripts/visual/tool_wear.gdshader")
+		mat.set_shader_parameter("tint",Color(finish[0]))
+		mat.set_shader_parameter("metal",finish[1])
+		mat.set_shader_parameter("paint",float(surface == "paint"))
+		mesh.material_override = mat
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 

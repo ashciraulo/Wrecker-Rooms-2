@@ -12,5 +12,4 @@ bolts_at_once = 2
 price = 2400
 description = "Two bolts at once, 2.5× speed."
 color = Color(0.8, 0.3, 0.22, 1)
-min_quota = 5
-requires = &"back_lot_key"
+min_quota = 4

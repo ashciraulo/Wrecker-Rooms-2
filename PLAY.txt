@@ -1,4 +1,4 @@
-WRECKER ROOMS    /    0.5.3   INTAKE    /    WINDOWS x64
+WRECKER ROOMS    /    0.6.0   THE WORKSHOP    /    WINDOWS x64
 Extract the whole folder. Keep WreckerRooms.exe and WreckerRooms.pck together.
 Run the executable. Clock in at the Workshop before starting work.
 
@@ -7,16 +7,13 @@ E interact / pick up / deposit   Q drop   Right mouse throw   Wheel change tool
 Hold E on an empty car to crush it. All parts go to the Workshop Chute.
 Esc menu   F11 fullscreen
 
-Hire Gofers between shifts. They work the latest unlocked floor.
-Open Fleet to assign a specialist. Wreckers can share a vehicle.
-Two active Gofers per unlocked floor. Surplus hires in older saves stay in reserve.
-Courier moves parts. Heavy can lift engines. Warp teleports cargo. Wreck strips cars.
+Buy equipment at the green screen between shifts. New lots change which cars
+come up on the lifts. Finish the vehicles already on the floor to make space.
+Shell counts run across lots. Later parts orders start fresh with each lot.
+After the final lot, clock out to see the ending.
 
-In Staff Quarters, get onto a numbered square and stay still through roll call.
-In Pipeworks, turn toward the knocks and follow them around corners.
-Hold E at the flashing valve to bleed it. See Pause > Controls for all bindings.
+Gofers can collect loose parts. Heavy units handle engines. Wreckers strip
+cars. Warp units send cargo straight to the chute. Refit them under Fleet.
 
-Existing saves share the Wrecker Rooms profile. On first loading an older
-save the game attempts to preserve it as save.pre-fleet.json beside save.json.
-Previous local hires join the fleet. Each arm becomes a mobile Wrecker.
-Previous global Warp applies to existing couriers.
+This edition saves separately from the eight-area game. Clock out before
+quitting to keep the current shift. Open Pause > Controls for all bindings.

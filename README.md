@@ -1,8 +1,15 @@
-# Wrecker Rooms • Fleet build
+# Wrecker Rooms • The Workshop
 
-Seven areas branch from the Workshop. See [PLAY.txt](PLAY.txt) for the fleet, controls and save migration. Open [Design decisions](docs/Design-choices.html) locally in a browser to select ideas from the earlier prototypes.
+A standalone single-room branch for Godot 4.7.2. Open project.godot and press F5. The save profile is separate from the eight-area campaign on main.
 
-Open project.godot in Godot 4.7.2 and press F5. Run ./package.sh with matching Windows export templates and zip/unzip to import, test and export. Set GODOT to the executable path if needed. The earlier experiments under prototypes are excluded from the game.
+The three lifts draw from eight batches of vehicles. A new lot changes incoming cars and leaves occupied bays intact. The shell counter is cumulative. Late special orders count deliveries from the start of their lot. Finish lot 17 and clock out to see the ending. The workshop stays open after the credits.
+
+## Models and build
+
+The four original GLB models in assets/takeover are ready to import. Run `blender -b --python art_src/sculpt.py` from the project root to rebuild them in Blender 4.3.2. The anatomical meshes are grouped by wave and material. The game applies wet tissue, contraction, surface wear and tool finishes in scripts/visual.
+
+Run `./package.sh` with Godot 4.7.2 Windows templates, zip and unzip installed. Set GODOT to the engine executable if needed. This branch runs the core, single-room progression, workshop horror and audio suites. The other area-specific scenes and tests belong to the original campaign and are inactive in this version. Run tests/workshop_review.tscn in a graphical session to capture four workshop stages in build/.
+
 ### Controls
 
 | Action | Keyboard and mouse | Controller |

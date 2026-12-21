@@ -10,7 +10,7 @@ const STEEL_DARK := Color(0.22, 0.23, 0.23)
 var intake: Area3D
 var display: Label3D
 var mouth: Node3D
-var throat: PropBody
+
 
 
 func _ready() -> void:
@@ -64,17 +64,6 @@ func _ready() -> void:
 	mouth = Node3D.new()
 	mouth.position = Vector3(0, 1.0, 0.65)
 	add_child(mouth)
-	throat = PropBody.grow(self,Vector3(0,1.13,.16),.31)
-	throat.visible = false
-	GameState.quota_set_completed.connect(func(_index): _wake())
-	_wake.call_deferred()
-
-
-func _wake() -> void:
-	throat.visible = GameState.quota_index > 0 or GameState.get_stat(&"delivered") >= 8
-	# The more capacity we give the line, the wider the intake opens.
-	var growth := minf(1.0,GameState.active_fleet_size()/16.0)
-	throat.scale = Vector3(.31+.21*growth,.28,.31+.12*growth)
 
 
 func _on_body_entered(body: Node) -> void:
@@ -92,11 +81,6 @@ func consume(part: Part) -> void:
 	if part.def.category != &"":
 		GameState.bump_stat(StringName("delivered." + part.def.category))
 	GameState.bump_stat(&"delivered")
-	_wake()
-	if throat.visible:
-		throat.feed()
-		if GameState.get_stat(&"delivered") % 8 == 0:
-			get_tree().call_group(&"prop_organs", &"feed")
 	display.text = "+$%d" % value
 	Sfx.play_3d(&"chute_swallow", mouth.global_position, -6.0, 1.0)
 	Sfx.play_3d(&"cash", mouth.global_position, -6.0, 1.0, 0.03)

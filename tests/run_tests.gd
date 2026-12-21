@@ -702,15 +702,9 @@ func test_prop_waits_for_catalogue() -> void:
 	await _free(ws)
 
 
-## Lines that say where the next area is match the 8-area order and the Workshop door walls.
 func test_prop_area_lines() -> void:
-	var said := func(ev: String) -> String: return " ".join(Prop.lines.get(ev, []))
-	check(said.call("bl_quota_5_done").contains("Showroom"), "after the Back Lot, Prop points at the Showroom")
-	check(said.call("wash_quota_5_done").contains("Staff Quarters"), "after the Wash Bay, the Staff Quarters")
-	check(said.call("uc_quota_5_done").contains("Pipeworks"), "after the Undercroft, the Pipeworks")
-	check(said.call("quarters_quota_4_done").contains("Undercroft"), "after the Quarters, the Undercroft")
-	check(said.call("pipe_quota_4_done").contains("Assembly"), "after the Pipeworks, the Assembly")
-	check(said.call("show_quota_4_done").contains("Wash Bay"), "after the Showroom, the Wash Bay")
+	for q in gs.quota_sets:
+		check(q.area == "workshop", "each lot belongs to the workshop")
 	var all := JSON.stringify(Prop.lines)
 	for stale in ["south fence", "drain grate", "ramp down under the far lanes", "The Assembly comes next"]:
 		check(not all.contains(stale), "no stale directions: %s" % stale)
@@ -725,16 +719,17 @@ func test_fleet() -> void:
 	gs.from_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
 	check(gs.fleet.size() == 5 and gs.refit_price(4) == 0 and gs.get_stat(&"sockets") == 5, "conversion survives save")
 	check(gs.active_fleet_size() == 2, "old hires above capacity stay in reserve")
-	gs.owned[&"back_lot_key"] = 1
+	gs.quota_index = 4
 	check(gs.active_fleet_size() == 4 and gs.fleet[3] == "Wreck", "unlocks reactivate paid hires")
 	gs.reset()
 	var ws = await _workshop(false)
 	gs.cash = 10000
 	gs.buy(&"gofer")
 	check(gs.fleet_limit() == 2 and not gs.fit(0,"Heavy"), "start locked")
-	for key in GameState.FLEET_KEYS:
-		gs.owned[key] = 1
-	check(gs.fleet_limit() == 16, "all seven keys")
+	gs.quota_index = 7
+	check(gs.can_fit("Wreck") and not gs.can_fit("Warp"), "wreckers unlock before warp")
+	gs.quota_index = 12
+	check(gs.fleet_limit() == 8, "workshop capacity")
 	var price_before: int = gs.cash
 	check(gs.fit(0,"Warp") and gs.cash == price_before - 1200, "one fitting fee")
 	var bot: Gofer = ws.gofers[0]
@@ -749,9 +744,7 @@ func test_fleet() -> void:
 	check(not gs.fit(0,"Warp"), "role locked on shift")
 	bot.set_physics_process(false)
 	bot._find_work()
-	check(bot.target != engine and bot._latest() == &"assembly","ignores old workshop cargo")
-	engine.global_position = ws.get_area(&"assembly").to_global(Vector3(3,.4,4))
-	bot._path.clear()
+	check(bot.target == engine and bot._latest() == &"workshop","heavy collects workshop cargo")
 	for i in 2000:
 		bot._physics_process(0.06)
 		if gs.get_stat(&"gofer_deliveries") > 0:

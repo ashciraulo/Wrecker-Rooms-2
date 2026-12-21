@@ -69,13 +69,6 @@ func _ready() -> void:
 	_area_zones.clear()
 	_passage_list.clear()
 	gofer_net = GoferNet.new(self)
-	back_lot = BackLot.new()
-	back_lot.workshop = self
-	add_child(back_lot)
-	register_area(&"back_lot", back_lot.bounds())
-	back_lot.build_workshop_door()
-	_add_areas()
-	_plug_unused_slots()
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
@@ -85,7 +78,6 @@ func _ready() -> void:
 	hud.bind_player(player)
 	hud.new_game_requested.connect(new_game)
 	shop_terminal.opened.connect(hud.open_shop)
-	chute.part_consumed.connect(_on_part_delivered)
 	var post := CanvasLayer.new()
 	post.layer = 1
 	var rect := ColorRect.new()
@@ -100,16 +92,7 @@ func _ready() -> void:
 	ambience.name = "Ambience"
 	add_child(ambience)
 	add_child(WorkshopHorror.new(self))
-	add_child(BackLotHorror.new(self))
-	_add_area_horror()
-	add_child(Backrooms.new(self))
 	_build_fade()
-	var guard := preload("res://scripts/backrooms/floor_guard.gd").new()
-	guard.name = "FloorGuard"
-	add_child(guard)
-	guard.setup(self)
-	_build_looks()
-
 	GameState.item_bought.connect(func(_id): sync_gofers())
 	var save := GameState.load_game(save_path) if use_save else {}
 	if save.has("world"):
@@ -123,48 +106,20 @@ func _ready() -> void:
 			spawn_car(i, [], colors[i], false)
 		if use_save:
 			get_tree().create_timer(1.2).timeout.connect(func(): Prop.event("intro"))
-	back_lot.restore(save.world.get("back_lot", {}) if save.has("world") else {})
-	for a in areas:
-		a.restore(save.world.get(String(a.area_id), {}) if save.has("world") else {})
-	sync_areas()
+	var takeover := preload("res://scripts/world/takeover.gd").new()
+	takeover.name = "Takeover"
+	add_child(takeover)
 	if use_save and not save.has("world"):
 		GameState.save_game(save_path)  # day 1, before the first shift: what a failure reloads
 	sync_gofers()
 	GameState.shift_started.connect(_on_shift_started)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	# Compile every area's shaders now, behind a loading screen, rather than the first time
-	# each one comes into view (that was the freeze walking into a new area).
-	if use_save and not ShaderWarmup.done and DisplayServer.get_name() != "headless":
-		ShaderWarmup.run(self)
 
 
 func _exit_tree() -> void:
 	_area_zones.clear()
 	_passage_list.clear()
-
-
-func _physics_process(_delta: float) -> void:
-	# Doors are walked through now: swap sky, light and sound whenever the player crosses
-	# into another area (or a hallway).
-	if player == null:
-		return
-	var now := player_area()
-	if now != _last_player_area:
-		var was := _last_player_area
-		_last_player_area = now
-		sync_areas()
-		_on_player_moved_area(was, now)
-
-
-## First time the player walks into an area: its arrival line.
-func _on_player_moved_area(_was: StringName, now: StringName) -> void:
-	if now == &"back_lot":
-		Prop.event("enter_back_lot")
-	elif now != &"workshop" and now != &"passage":
-		var a := get_area(now)
-		if a and a.arrive_event != "":
-			Prop.event(a.arrive_event)
 
 
 func _on_shift_started(_day: int) -> void:
@@ -179,13 +134,29 @@ func car_def(id: StringName) -> CarDef:
 	return load(path if ResourceLoader.exists(path) else CAR_PATHS[&"hatchback"])
 
 
-func spawn_car(bay: int, removed: Array = [], color: Variant = null, rise: bool = true) -> Car:
+# Every replacement is drawn from the current intake. Never replace unfinished work.
+const INTAKE := [
+	[&"hatchback"], [&"saloon", &"ute"], [&"demo_saloon", &"demo_ute"],
+	[&"estate", &"pickup"], [&"staff_saloon", &"staff_ute"], [&"old_saloon", &"old_ute"],
+	[&"boiler_saloon", &"boiler_ute"], [&"line_saloon", &"line_ute"]
+]
+
+
+func next_model(bay: int) -> StringName:
+	var tier := mini(GameState.quota_index / 2, INTAKE.size() - 1)
+	var options: Array = INTAKE[tier]
+	return options[(GameState.get_stat(&"crushed") + bay) % options.size()]
+
+
+func spawn_car(bay: int, removed: Array = [], color: Variant = null, rise: bool = true, model: StringName = &"") -> Car:
 	var car := Car.new()
 	car.name = "Car%d" % bay
 	add_child(car)
 	car.position = BAYS[bay]
 	car.rotation.y = PI / 2
-	car.build(car_def(&"hatchback"), removed, color if color is Color else CAR_COLORS.pick_random())
+	if model == &"":
+		model = next_model(bay)
+	car.build(car_def(model), removed, color if color is Color else CAR_COLORS.pick_random())
 	tag_parts(car, &"workshop")
 	car.crushed.connect(_on_car_crushed.bind(bay))
 	cars[bay] = car
@@ -251,17 +222,6 @@ func gofer_route(from: Vector3, dest: Vector3) -> Array[Vector3]:
 	return out
 
 
-## A part went down the Chute: credit the area it came off (its stats and quotas).
-func _on_part_delivered(part: Part, value: int) -> void:
-	var id: StringName = part.get_meta(&"area", &"workshop")
-	if id == &"back_lot":
-		back_lot._on_part_consumed(part, value)
-	elif id != &"workshop":
-		var a := get_area(id)
-		if a:
-			a._on_part_consumed(part, value)
-
-
 ## True if a position is inside the Workshop's walls.
 func owns_point(pos: Vector3) -> bool:
 	var l := to_local(pos)
@@ -312,7 +272,7 @@ func get_save_state() -> Dictionary:
 			pos = player.global_position + Vector3(0, 1.0, 0)
 		loose.append({"car": String(p.car_def_id), "part": String(p.def.id), "area": String(p.get_meta(&"area", &"workshop")),
 			"pos": [pos.x, pos.y, pos.z], "rot": [q.x, q.y, q.z, q.w]})
-	var d := {"player": player.get_save_state(), "bays": bays, "loose": loose, "back_lot": back_lot.get_save_state()}
+	var d := {"player": player.get_save_state(), "bays": bays, "loose": loose}
 	for a in areas:
 		d[String(a.area_id)] = a.get_save_state()
 	return d
@@ -325,7 +285,7 @@ func _restore_world(w: Dictionary) -> void:
 		if b == null:
 			spawn_car(i, [], null, false)
 		else:
-			spawn_car(i, b.get("removed", []), Color.html(b.get("color", "8c3829")), false)
+			spawn_car(i, b.get("removed", []), Color.html(b.get("color", "8c3829")), false, StringName(b.car))
 	for l in w.get("loose", []):
 		var cd := car_def(StringName(l.car))
 		var pd := cd.get_part(StringName(l.part))
@@ -466,7 +426,7 @@ func player_area() -> StringName:
 ## Matches sky, light, grade and ambience to where the player is. The Back Lot goes first:
 ## it resets everything to the Workshop's unless the player is in the yard.
 func sync_areas() -> void:
-	back_lot.sync_player_area()
+
 	for a in areas:
 		a.sync_player_area()
 	if looks:
@@ -480,7 +440,7 @@ func _build_looks() -> void:
 	add_child(looks)
 	var we := world_environment()
 	looks.add_look(&"workshop", we.environment if we else Environment.new())
-	looks.add_look(&"back_lot", back_lot.env, BackLot.GRADE, [back_lot.sun])
+
 	for a in areas:
 		looks.add_look(a.area_id, a.env, a.grade, [a.key_light] if a.key_light else [])
 	looks.update()
@@ -578,52 +538,27 @@ func _build_room() -> void:
 	var trim := Art.paint(Color(0.2, 0.28, 0.24), "painted_metal", 3.0)
 	Art.solid(self, Vector3(0, -0.1, 0), Vector3(W * 2, 0.2, D * 2), Art.surface("concrete"))
 	Art.solid(self, Vector3(0, H + 0.1, 0), Vector3(W * 2, 0.2, D * 2), Art.surface("ceiling"))
-	# Walls: pale painted block, a darker green band at the bottom with a metal trim on top,
-	# with a doorway cut wherever an area's hallway leaves (DOOR_SLOTS), and the gap behind
-	# the left roller door where Backrooms' exit hallway is.
 	for w in [[Vector3(0, H / 2, -D - 0.1), true], [Vector3(0, H / 2, D + 0.1), true],
 			[Vector3(-W - 0.1, H / 2, 0), false], [Vector3(W + 0.1, H / 2, 0), false]]:
 		var c: Vector3 = w[0]
 		var along_x: bool = w[1]
 		var half := W if along_x else D
-		var gaps := []  # [centre along the wall, width, height]
-		for id in DOOR_SLOTS:
-			var sp: Vector3 = DOOR_SLOTS[id].pos
-			if along_x and absf(sp.z - c.z) < 0.5:
-				gaps.append([sp.x, AreaDoor.DOORWAY_W, AreaDoor.DOORWAY_H])
-			elif not along_x and absf(sp.x - c.x) < 0.5:
-				gaps.append([sp.z, AreaDoor.DOORWAY_W, AreaDoor.DOORWAY_H])
-		if along_x and c.z < 0.0:
-			gaps.append([Backrooms.EXIT_DOOR.x, ExitHallway.DOOR_WIDTH, ExitHallway.DOOR_HEIGHT])
-		gaps.sort_custom(func(x, y): return x[0] < y[0])
-		var edges: Array[float] = [-half]
-		for g in gaps:
-			edges.append(g[0] - g[1] / 2)
-			edges.append(g[0] + g[1] / 2)
-		edges.append(half)
-		for i in range(0, edges.size(), 2):
-			_wall_piece(c, along_x, edges[i], edges[i + 1], 0.0, H, wall, wall_lower, trim)
-		for g in gaps:
-			# Lintel over the opening (no band or trim up there).
-			_wall_piece(c, along_x, g[0] - g[1] / 2, g[0] + g[1] / 2, g[2], H, wall, null, null)
+		_wall_piece(c, along_x, -half, half, 0.0, H, wall, wall_lower, trim)
 	_build_roof(W, D, H)
 	# Roller doors behind each bay. They don't open.
 	var door := Art.surface("roller_door")
 	var housing := Art.paint(Color(0.32, 0.33, 0.32), "painted_metal", 2.0)
 	var rail := Art.paint(Color(0.78, 0.58, 0.12), "painted_metal", 3.0)
 	for x in [-6.0, 0.0, 6.0]:
-		# The exit hallway's door is its own (it rolls up): see ExitHallway.
-		if x != Backrooms.EXIT_DOOR.x:
-			Art.box(self, Vector3(x, 1.75, -D + 0.05), Vector3(3.2, 3.5, 0.08), door)
+		Art.box(self, Vector3(x, 1.75, -D + 0.05), Vector3(3.2, 3.5, 0.08), door)
 		Art.box(self, Vector3(x, 0.04, -D + 0.1), Vector3(3.2, 0.08, 0.1), Art.surface("rubber"))
 		Art.box(self, Vector3(x, 3.75, -D + 0.22), Vector3(3.6, 0.5, 0.4), housing)
 		Art.cylinder(self, Vector3(x, 3.75, -D + 0.22), 0.26, 3.5, housing, 8, Vector3(0, 0, PI / 2))
 		Art.box(self, Vector3(x - 1.7, 1.75, -D + 0.08), Vector3(0.12, 3.5, 0.15), rail)
 		Art.box(self, Vector3(x + 1.7, 1.75, -D + 0.08), Vector3(0.12, 3.5, 0.15), rail)
 		# Pull handle and a padlocked bottom latch.
-		if x != Backrooms.EXIT_DOOR.x:
-			Art.box(self, Vector3(x, 0.5, -D + 0.12), Vector3(0.3, 0.04, 0.05), Art.surface("steel"))
-			Art.box(self, Vector3(x + 1.2, 0.22, -D + 0.13), Vector3(0.12, 0.16, 0.06), Art.surface("steel_dark"))
+		Art.box(self, Vector3(x, 0.5, -D + 0.12), Vector3(0.3, 0.04, 0.05), Art.surface("steel"))
+		Art.box(self, Vector3(x + 1.2, 0.22, -D + 0.13), Vector3(0.12, 0.16, 0.06), Art.surface("steel_dark"))
 		# Hazard strip on the floor in front of the door.
 		Art.box(self, Vector3(x, 0.004, -D + 0.45), Vector3(3.2, 0.01, 0.3), Art.surface("hazard"))
 	# Bay lines and oil stains.
@@ -857,8 +792,6 @@ func _build_props() -> void:
 		Art.cylinder(drum, Vector3(0, y, 0), 0.315, 0.04, drum_paint, 12)
 	# A rolling tool chest against the right wall.
 	_tool_chest(Vector3(W - 0.4, 0, -2.6))
-	RootKnot.place(self, "workshop",
-		Vector3(-8.3, 0.45, -D + 0.01), 0.0)
 
 
 ## A workbench: wooden top over a steel frame with a lower shelf. Collision is the same box as before.

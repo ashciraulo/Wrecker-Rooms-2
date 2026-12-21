@@ -105,7 +105,7 @@ class QuotaBoard extends Node3D:
 		var lines := PackedStringArray()
 		if q.is_empty():
 			header.text = "TARGET MET"
-			lines = PackedStringArray(["Please wait while the numbers settle.", "", "Keep working."])
+			lines = PackedStringArray(["Clock out."])
 		else:
 			header.text = q.title
 			for t in q.tasks:

@@ -35,9 +35,7 @@ const UPGRADE_PATHS := [
 	"res://data/upgrades/sack_trolley.tres",
 	"res://data/upgrades/gofer.tres",
 	"res://data/upgrades/gofer_speed.tres",
-	"res://data/upgrades/back_lot_key.tres",
 	"res://data/upgrades/flatbed_cart.tres",
-	"res://data/upgrades/yard_crane.tres",
 	"res://data/upgrades/longer_shifts.tres",
 	"res://data/upgrades/coffee.tres",
 	"res://data/upgrades/coffee_duration.tres",
@@ -45,30 +43,12 @@ const UPGRADE_PATHS := [
 	"res://data/upgrades/overdrive.tres",
 	"res://data/upgrades/overdrive_duration.tres",
 	"res://data/upgrades/overdrive_strength.tres",
-	# Area 3, the Showroom
-	"res://data/upgrades/showroom_key.tres",
 	"res://data/upgrades/crowbar.tres",
-	"res://data/upgrades/showroom_plinths.tres",
-	# Area 4, the Wash Bay
-	"res://data/upgrades/wash_bay_key.tres",
 	"res://data/upgrades/angle_grinder.tres",
-	"res://data/upgrades/wash_feeder.tres",
 	"res://data/upgrades/grinder_discs.tres",
 	"res://data/upgrades/arm_speed.tres",
-	# Area 5, the Staff Quarters
-	"res://data/upgrades/quarters_key.tres",
 	"res://data/upgrades/parts_magnet.tres",
-	"res://data/upgrades/night_porters.tres",
-	# Area 6, the Undercroft
-	"res://data/upgrades/undercroft_key.tres",
-	"res://data/upgrades/torch_battery.tres",
-	"res://data/upgrades/lift_line.tres",
-	# Area 7, the Pipeworks
-	"res://data/upgrades/pipeworks_key.tres",
 	"res://data/upgrades/air_lines.tres",
-	"res://data/upgrades/service_rails.tres",
-	# Area 8, the Assembly
-	"res://data/upgrades/assembly_key.tres",
 ]
 const POWERUP_PATHS := [
 	"res://data/powerups/coffee.tres",
@@ -76,13 +56,7 @@ const POWERUP_PATHS := [
 ]
 ## Quota files in play order; their sets are joined into one list. Each set is tagged with
 ## the area its file belongs to.
-const QUOTA_PATHS := {"workshop": "res://data/quotas/workshop.json", "back_lot": "res://data/quotas/back_lot.json",
-	"showroom": "res://data/quotas/showroom.json",
-	"wash_bay": "res://data/quotas/wash_bay.json",
-	"quarters": "res://data/quotas/quarters.json",
-	"undercroft": "res://data/quotas/undercroft.json",
-	"pipeworks": "res://data/quotas/pipeworks.json",
-	"assembly": "res://data/quotas/assembly.json"}
+const QUOTA_PATHS := {"workshop": "res://data/quotas/workshop.json"}
 
 var tools: Array[ToolDef] = []
 var upgrades: Array[UpgradeDef] = []
@@ -228,7 +202,7 @@ func _process(delta: float) -> void:
 
 # A paid socket belongs to a numbered chassis. Refit it between shifts.
 const FLEET_KEYS := [&"back_lot_key", &"showroom_key", &"wash_bay_key", &"quarters_key", &"undercroft_key", &"pipeworks_key", &"assembly_key"]
-const FLEET_PRICES := [400, 1000, 3000, 7000, 24000, 80000, 240000, 750000]
+const FLEET_PRICES := [400, 2200, 16000, 96000]
 const ROLES := ["Courier", "Heavy", "Warp", "Wreck"]
 var fleet: Array[String] = []
 
@@ -237,15 +211,9 @@ const PER_FLOOR := 2
 
 
 func fleet_limit() -> int:
-	var limit := PER_FLOOR
-	for key in FLEET_KEYS:
-		if owns(key):
-			limit += PER_FLOOR
-	return limit
+	return mini(8, 2 + 2 * (quota_index / 4))
 
 
-# Keep surplus hires and paid fittings in old saves. Reactivate in purchase
-# order as the cap rises, without charging for the same chassis twice.
 func active_fleet_size() -> int:
 	return mini(level(&"gofer"), fleet_limit())
 
@@ -260,7 +228,7 @@ func can_fit(role: String) -> bool:
 		return true
 	if role not in ROLES:
 		return false
-	return owns(FLEET_KEYS[ROLES.find(role) - 1])
+	return quota_index >= {"Heavy": 4, "Warp": 10, "Wreck": 7}[role]
 
 
 func refit_price(i: int) -> int:
@@ -481,7 +449,7 @@ func bolt_time(tool: ToolDef = get_tool()) -> float:
 	return BASE_BOLT_TIME / tool.speed / powerup_multiplier(&"coffee") / air_multiplier()
 
 
-## Air lines (bought in the Pipeworks) speed up every tool: +AIR_STEP per level.
+## Air lines speed up every tool: +AIR_STEP per level.
 const AIR_STEP := 0.25
 
 
@@ -521,7 +489,10 @@ func task_label(task: Dictionary) -> String:
 
 
 func task_progress(task: Dictionary) -> int:
-	return mini(get_stat(StringName(task.stat)), task_target(task))
+	var progress := get_stat(StringName(task.stat))
+	if task.get("lot", false):
+		progress -= int(flags.get("start." + task.stat, 0))
+	return clampi(progress, 0, task_target(task))
 
 
 func is_task_done(task: Dictionary) -> bool:
@@ -560,6 +531,10 @@ func check_quotas() -> void:
 			return
 	var done := quota_index
 	quota_index += 1
+	# The shell count is cumulative, but special orders only credit the current lot.
+	for task in current_quota().get("tasks", []):
+		if task.get("lot", false):
+			flags["start." + task.stat] = get_stat(StringName(task.stat))
 	quota_set_completed.emit(done)
 	quotas_changed.emit()
 	Prop.event(q.done_event)

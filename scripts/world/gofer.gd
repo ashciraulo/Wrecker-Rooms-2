@@ -127,28 +127,14 @@ func _go_idle() -> void:
 
 
 func _latest() -> StringName:
-	var id := &"workshop"
-	if workshop is Workshop:
-		# Passages are registered in campaign order.
-		for key in workshop.passages:
-			if not workshop.passages[key].near_door.is_locked():
-				id = key
-	return id
+	return &"workshop"
 
 
 func _wait_on_site() -> void:
-	if not _path.is_empty():
+	if not _path.is_empty() or (role == "Wreck" and GameState.shift_active):
 		return
-	var id := _latest()
-	if id == &"workshop" or not GameState.shift_active:
-		if global_position.distance_to(home) > REACH:
-			_set_path(home)
-	elif _area_of(global_position) != id:
-		var room: Node3D = workshop.gofer_net.area_node(id)
-		var pos: Vector3 = BackLot.ARRIVE_POS if room is BackLot else room.arrive_pos
-		var offset := Vector3.RIGHT.rotated(Vector3.UP, _index * 2.4) * (1 + _index % 3 * .45)
-		var dest := room.to_global(pos + offset)
-		_set_path(dest if workshop.gofer_net.reachable(dest) else room.to_global(pos))
+	if global_position.distance_to(home) > REACH:
+		_set_path(home)
 
 
 func _find_work() -> void:

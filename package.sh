@@ -12,7 +12,7 @@ run_checked --import
 # Give startup audio time to settle before testing shutdown.
 run_checked --quit-after 120
 if [ "${SKIP_TESTS:-0}" != 1 ]; then
-  for suite in tests/run_*tests.tscn; do
+  for suite in tests/run_tests.tscn tests/run_takeover_tests.tscn tests/run_horror_tests.tscn tests/run_audio_tests.tscn; do
     echo "$suite"
     run_checked "$suite"
     grep 'checks, 0 failed' build/latest.log
@@ -23,5 +23,5 @@ run_checked --script tests/notices.gd
 cp PLAY.txt CREDITS.md "$out"
 (git rev-parse HEAD 2>/dev/null || echo "Fleet source archive") > "$out/REVISION.txt"
 cd "$out"
-zip -q -9 ../WreckerRooms-0.5.3-Intake-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt CREDITS.md Godot-Notices.txt REVISION.txt
-unzip -t ../WreckerRooms-0.5.3-Intake-Windows-x64.zip
+zip -q -9 ../WreckerRooms-0.6.0-Workshop-Windows-x64.zip WreckerRooms.exe WreckerRooms.pck PLAY.txt CREDITS.md Godot-Notices.txt REVISION.txt
+unzip -t ../WreckerRooms-0.6.0-Workshop-Windows-x64.zip

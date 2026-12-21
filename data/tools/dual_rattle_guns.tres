@@ -14,4 +14,4 @@ price = 1500000
 description = "Two bolts at once, 6× speed. Auto-chains."
 color = Color(0.2, 0.22, 0.25, 1)
 requires = &"rattle_gun"
-min_area = "assembly"
+min_quota = 13
