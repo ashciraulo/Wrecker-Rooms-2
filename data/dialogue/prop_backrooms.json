@@ -1,0 +1,12 @@
+{
+	"exit_hall_open": [],
+	"exit_hall_first": [
+		"I can bring the door closer. Finish what you started."
+	],
+	"exit_hall_nag": [],
+	"exit_hall_insist": [],
+	"phantom_door": [],
+	"phantom_door_again": [],
+	"detour_first": [],
+	"detour_again": []
+}

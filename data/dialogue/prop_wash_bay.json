@@ -1,0 +1,29 @@
+{
+	"bought_wash_bay_key": [],
+	"enter_wash_bay": [],
+	"rust_hint": [
+		"Use the grinder on the rust."
+	],
+	"bought_angle_grinder": [],
+	"bought_rattle_gun": [],
+	"bought_wash_arm": [],
+	"bought_wash_gofer": [],
+	"bought_wash_feeder": [],
+	"bought_arm_speed": [],
+	"wash_first_cat": [],
+	"wash_rule_intro": [
+		"Out of the flashing lane. Get onto the walkway."
+	],
+	"wash_warn": [],
+	"wash_clear": [],
+	"wash_idle": [],
+	"wash_quota_1_done": [],
+	"wash_quota_2_done": [],
+	"wash_quota_3_done": [],
+	"wash_quota_4_done": [],
+	"wash_quota_5_done": [
+		"The Staff Quarters are ready. You can sleep here."
+	],
+	"wash_stretch_1": [],
+	"wash_stretch_2": []
+}

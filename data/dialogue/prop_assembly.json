@@ -1,0 +1,29 @@
+{
+	"bought_assembly_key": [],
+	"enter_assembly": [],
+	"first_line_car": [],
+	"first_send": [],
+	"line_rule_intro": [
+		"Keep the belt moving. At the red mark, pull SEND."
+	],
+	"line_rush": [],
+	"line_red": [],
+	"line_clear": [],
+	"bought_dual_rattle_guns": [],
+	"bought_line_arm": [],
+	"bought_line_gofer": [],
+	"as_quota_1_done": [],
+	"as_quota_2_done": [],
+	"as_quota_3_done": [],
+	"as_quota_4_done": [],
+	"as_reveal": [
+		"I felt the first bolt turn.",
+		"I've been making room for you ever since."
+	],
+	"as_finale": [
+		"I promised I'd open the doors.",
+		"Stay for one more."
+	],
+	"endless_done": [],
+	"takeover_warning": []
+}

@@ -1,0 +1,21 @@
+{
+	"bought_showroom_key": [],
+	"enter_showroom": [],
+	"glue_hint": [
+		"You'll need a crowbar for that glue."
+	],
+	"bought_crowbar": [],
+	"bought_showroom_plinths": [],
+	"phone_rule_intro": [
+		"Answer the phone under the flashing lamp."
+	],
+	"phone_answered": [],
+	"show_quota_1_done": [],
+	"show_stretch_1": [],
+	"show_quota_2_done": [],
+	"show_quota_3_done": [],
+	"show_stretch_2": [],
+	"show_quota_4_done": [
+		"The Wash Bay key’s ready."
+	]
+}

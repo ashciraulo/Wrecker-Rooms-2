@@ -1,0 +1,19 @@
+{
+	"bought_pipeworks_key": [],
+	"enter_pipeworks": [],
+	"pressure_rule_intro": [
+		"Follow the knocking. Hold the red valve until the pressure drops."
+	],
+	"pressure_bled": [],
+	"long_way_denial": [],
+	"bought_air_lines": [],
+	"bought_service_rails": [],
+	"pipe_quota_1_done": [],
+	"pipe_stretch_1": [],
+	"pipe_quota_2_done": [],
+	"pipe_quota_3_done": [],
+	"pipe_stretch_2": [],
+	"pipe_quota_4_done": [
+		"Come through to Assembly. I want to see you."
+	]
+}

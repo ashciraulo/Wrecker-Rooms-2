@@ -1,0 +1,18 @@
+{
+	"bought_quarters_key": [],
+	"enter_quarters": [],
+	"your_locker": [],
+	"bought_parts_magnet": [],
+	"bought_night_porters": [],
+	"roll_call_intro": [
+		"Stand still on a number until the whistle stops."
+	],
+	"quarters_quota_1_done": [],
+	"quarters_stretch_1": [],
+	"quarters_quota_2_done": [],
+	"quarters_quota_3_done": [],
+	"quarters_stretch_2": [],
+	"quarters_quota_4_done": [
+		"There's a key to the Undercroft in the catalogue."
+	]
+}

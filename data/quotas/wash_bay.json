@@ -1,0 +1,124 @@
+{
+	"_comment": "Quota sets for the Wash Bay (area 3), played after the Back Lot's. Stat keys as in back_lot.json, plus wash_earned (cash from the Wash Bay Chute), wash_crushed, wash.<category>, rust_cut (rusted bolts cut), arm_bolts (bolts taken out by wrecker arms), notes_read.",
+	"sets": [
+		{
+			"title": "TARGETS (REVISED)",
+			"done_event": "wash_quota_1_done",
+			"tasks": [
+				{
+					"stat": "owned.wash_bay_key",
+					"target": 1,
+					"label": "Open the Wash Bay"
+				},
+				{
+					"stat": "owned.angle_grinder",
+					"target": 1,
+					"label": "Buy the angle grinder"
+				},
+				{
+					"stat": "rust_cut",
+					"target": 20,
+					"label": "Cut 20 rusted bolts"
+				},
+				{
+					"stat": "wash_earned",
+					"target": 10000,
+					"label": "Earn ${target} in the Wash Bay"
+				}
+			]
+		},
+		{
+			"title": "TARGETS (REVISED)",
+			"done_event": "wash_quota_2_done",
+			"tasks": [
+				{
+					"stat": "owned.gofer",
+					"target": 5,
+					"label": "Own 5 Gofers in total"
+				},
+				{
+					"stat": "wash_crushed",
+					"target": 6,
+					"label": "Crush 6 Wash Bay shells"
+				},
+				{
+					"stat": "wash_earned",
+					"target": 32000,
+					"stretch": 38000,
+					"stretch_event": "wash_stretch_1",
+					"label": "Earn ${target} in the Wash Bay"
+				}
+			]
+		},
+		{
+			"title": "OBLIGATIONS",
+			"done_event": "wash_quota_3_done",
+			"tasks": [
+				{
+					"stat": "owned.rattle_gun",
+					"target": 1,
+					"label": "Buy the rattle gun"
+				},
+				{
+					"stat": "sockets",
+					"target": 1,
+					"label": "Fit 1 Gofer in Fleet"
+				},
+				{
+					"stat": "wash.engines",
+					"target": 6,
+					"label": "Deliver 6 Wash Bay engines"
+				},
+				{
+					"stat": "wash_earned",
+					"target": 85000,
+					"label": "Earn ${target} in the Wash Bay"
+				}
+			]
+		},
+		{
+			"title": "OBLIGATIONS",
+			"done_event": "wash_quota_4_done",
+			"tasks": [
+				{
+					"stat": "sockets",
+					"target": 2,
+					"label": "Fit 2 Gofers in Fleet"
+				},
+				{
+					"stat": "wash.cats",
+					"target": 14,
+					"label": "Deliver 14 catalytic converters"
+				},
+				{
+					"stat": "wash_earned",
+					"target": 130000,
+					"stretch": 150000,
+					"stretch_event": "wash_stretch_2",
+					"label": "Earn ${target} in the Wash Bay"
+				}
+			]
+		},
+		{
+			"title": "OBLIGATIONS",
+			"done_event": "wash_quota_5_done",
+			"tasks": [
+				{
+					"stat": "wash_crushed",
+					"target": 34,
+					"label": "Crush 34 Wash Bay shells"
+				},
+				{
+					"stat": "wash.engines",
+					"target": 20,
+					"label": "Return 20 Wash Bay engines"
+				},
+				{
+					"stat": "wash_earned",
+					"target": 200000,
+					"label": "Earn ${target} in the Wash Bay"
+				}
+			]
+		}
+	]
+}

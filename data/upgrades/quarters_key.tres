@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_def.gd" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+id = &"quarters_key"
+display_name = "The Staff Quarters"
+price = 50000
+description = "Front wall. Your photo is already on the pass."
+max_level = 1
+price_growth = 1.0
+requires = &""
+min_quota = 0
+min_area = "quarters"
+shop_tab = &"items"
+shop_group = "Keys"

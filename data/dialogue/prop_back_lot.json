@@ -1,0 +1,29 @@
+{
+	"bought_back_lot_key": [],
+	"enter_back_lot": [],
+	"first_yard_car": [],
+	"first_cat": [],
+	"fence_loop": [],
+	"fence_loop_again": [],
+	"bought_dual_ratchets": [],
+	"bought_yard_gofer": [],
+	"bought_flatbed_cart": [],
+	"bought_yard_crane": [],
+	"bl_quota_1_done": [],
+	"bl_quota_2_done": [],
+	"bl_quota_3_done": [],
+	"bl_quota_4_done": [],
+	"bl_quota_5_done": [
+		"You can have the Showroom key now."
+	],
+	"stretch": [],
+	"stretch_1": ["I thought you liked this part."],
+	"stretch_2": [],
+	"stretch_3": [],
+	"yard_idle": [],
+	"siren_intro": [
+		"Siren. Get under a roof before the crane sweeps."
+	],
+	"siren_warn": [],
+	"siren_clear": []
+}

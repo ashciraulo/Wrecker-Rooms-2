@@ -1,0 +1,32 @@
+{
+	"bought_undercroft_key": [],
+	"enter_undercroft": [],
+	"torch_intro": [
+		"Charge your torch at the pillars."
+	],
+	"first_under_car": [],
+	"first_belongings": [],
+	"section_out_first": [],
+	"section_out": [],
+	"torch_low_first": [
+		"Find a charging pillar. Quickly."
+	],
+	"torch_low": [],
+	"torch_rescued": [],
+	"level_loop": [],
+	"level_loop_again": [],
+	"uc_blackout": [],
+	"uc_blackout_over": [],
+	"bought_torch_battery": [],
+	"bought_lift_line": [],
+	"bought_under_gofer": [],
+	"uc_quota_1_done": [],
+	"uc_quota_2_done": [],
+	"uc_quota_3_done": [],
+	"uc_quota_4_done": [],
+	"uc_quota_5_done": [
+		"The Pipeworks key is in the catalogue."
+	],
+	"uc_stretch_1": [],
+	"uc_stretch_2": []
+}
