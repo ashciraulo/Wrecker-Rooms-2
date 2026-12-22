@@ -174,6 +174,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Playtest.visible:
+		return
 	if prompt.visible and event.is_action_pressed(&"ui_cancel"):
 		_cancel()
 		get_viewport().set_input_as_handled()

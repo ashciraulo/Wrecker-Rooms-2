@@ -25,3 +25,17 @@ Run `./package.sh` with Godot 4.7.2 Windows templates, zip and unzip installed. 
 | Powerups | R / T | Y / left bumper |
 | Fullscreen | F11 | |
 | Menu | Esc | Start |
+| Field report / save report | F9 | |
+| Export playtest ZIP | F10 | |
+
+## Local playtests
+
+F9 freezes the current frame before displaying the report panel. Attach a screenshot, a note or both. F9 or Ctrl+Enter saves and returns to play. Esc discards the draft. F10 saves an open report and reveals the current ZIP. The game refreshes the same ZIP on normal exit. Attach that ZIP directly for review. No network service is involved.
+
+Each launch with gameplay or reports creates a dated session under `user://playtests`. On Windows the location is `%APPDATA%\Godot\app_userdata\Wrecker Rooms - The Workshop\playtests`. After a crash, share the matching raw folder if the ZIP is missing or stale.
+
+- `reports.md` links each saved note to its optional PNG. Report IDs also appear in the event stream with player position, aim, remaining parts, goals and gofer states.
+- `earnings.csv` records cumulative shift income and gross per minute at 30-second intervals, export and shift end. Failed shifts retain gross figures for analysis. Balance reflects spending. Parts and shells are running totals.
+- `events.jsonl` tracks shift boundaries, income, purchases, refits, equipment, deliveries, detached parts, crushed shells, milestones, scares and reports. Sum only income events for revenue. Deposit and crush events describe the source of the same money. Times are unpaused workshop seconds and cumulative seconds on shift.
+
+Rebuild the Gullet alone with `blender -b --python-exit-code 1 --python art_src/sculpt.py -- --gullet-only`. The finishing pass in `art_src/gullet.py` remeshes the skin, paints bone weights and stores bind-space positions in both UV sets. Run `tests/gullet_review.tscn` graphically for four views. Run `tests/playtest_review.tscn` with a disposable user directory to exercise the report UI and archive using simulated earnings. Both review scenes write screenshots to `build/`.

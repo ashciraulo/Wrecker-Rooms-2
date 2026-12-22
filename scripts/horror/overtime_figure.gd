@@ -15,7 +15,8 @@ var age := 0.0
 
 var _step_dist := 0.0
 var _body: Node3D
-var _limbs: Array[Node3D]
+var rig: Skeleton3D
+var _motion := 0.0
 var _stride := 0.0
 var _eye_light: OmniLight3D
 
@@ -23,11 +24,11 @@ var _eye_light: OmniLight3D
 func _ready() -> void:
 	_body = Node3D.new()
 	add_child(_body)
-	_limbs = preload("res://scripts/visual/figures.gd").overtime(_body)
+	rig = preload("res://scripts/visual/figures.gd").overtime(_body)
 	_eye_light = OmniLight3D.new()
 	_eye_light.position = Vector3(0, 2.1, -0.6)
 	_eye_light.light_color = Color(1.0, 0.3, 0.15)
-	_eye_light.light_energy = 0.08
+	_eye_light.light_energy = 0.22
 	_eye_light.omni_range = 2.2
 	add_child(_eye_light)
 	# Faces -Z like the player; look_at points it at its target.
@@ -35,17 +36,34 @@ func _ready() -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _process(_delta: float) -> void:
-	var breath := sin(GameState.play_time * (5.4 if hunting else 2.75))
-	_body.scale.y = 1.0 + .023 * breath
-	for i in [1,3]:
-		_limbs[i].rotation.z = (1 if i == 1 else -1) * .045 * breath
+func _pose(bone: String, angles: Vector3) -> void:
+	var i := rig.find_bone(bone)
+	var rest := rig.get_bone_rest(i).basis.get_rotation_quaternion()
+	rig.set_bone_pose_rotation(i, Quaternion.from_euler(angles)*rest)
+
+
+func _process(delta: float) -> void:
+	var time := GameState.play_time
+	var breath := sin(time * (5.4 if hunting else 2.75))
+	_motion = move_toward(_motion,0.,delta*3.)
+	var swing := sin(_stride)*_motion
+	_pose("spine",Vector3(-.105+.05*breath,.12*swing,.04*sin(time*1.6)))
+	_pose("throat",Vector3(.09+.035*breath,-.11*swing+.105*sin(time*2.24),.09*sin(time*1.3)))
+	for side in ["L","R"]:
+		var sign_x := -1. if side == "L" else 1.
+		var step := sign_x*swing
+		var bend := maxf(0.,cos(_stride)*sign_x)*_motion
+		_pose("leg"+side,Vector3(.34*step+.17*bend,0,0))
+		_pose("knee"+side,Vector3(-.49*bend,0,0))
+		_pose("heel"+side,Vector3(-.34*step+.19*bend,0,0))
+		_pose("arm"+side,Vector3(-.39*step,-.1*sign_x,sign_x*(.058+.035*breath)))
+		_pose("elbow"+side,Vector3(.08+.16*maxf(0.,-step),0,0))
+		_pose("wrist"+side,Vector3(-.11+.09*sin(time*3.2+sign_x),.14*step,-sign_x*.15))
 
 
 func stride(step: float) -> void:
 	_stride += step * 3.7
-	for i in 4:
-		_limbs[i].rotation.x = sin(_stride) * (.34 if i % 2 == 0 else -.42) * (1 if i < 2 else -1)
+	_motion = 1.
 
 
 func current_speed() -> float:

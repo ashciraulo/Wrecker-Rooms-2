@@ -285,6 +285,7 @@ func _tip_into_chute() -> void:
 	p.reparent(workshop, true)
 	p.held = false
 	GameState.bump_stat(&"gofer_deliveries")
+	p.set_meta("courier",_index+1)
 	Prop.event("first_gofer_delivery")
 	var tw := p.create_tween()
 	tw.tween_property(p, "global_position", chute.mouth.global_position + Vector3.UP * 0.4, 0.3).set_ease(Tween.EASE_IN_OUT)

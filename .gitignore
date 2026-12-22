@@ -6,3 +6,4 @@ build/
 *.pfx
 *.p12
 export_credentials.cfg
+__pycache__/

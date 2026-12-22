@@ -259,6 +259,8 @@ func skip() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if Playtest.visible or (event is InputEventKey and event.keycode in [KEY_F9,KEY_F10]):
+		return
 	if not is_showing:
 		return
 	get_viewport().set_input_as_handled()

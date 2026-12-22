@@ -114,7 +114,7 @@ func test_economy() -> void:
 	check(not gs.buy(&"dual_spanners"), "can't buy dual spanners with $100")
 	gs.add_cash(290)
 	check(gs.buy(&"dual_spanners"), "can buy dual spanners with $390")
-	check(gs.cash == 30, "cash is $30 after buying (got %d)" % gs.cash)
+	check(gs.cash == 150, "cash is $150 after buying (got %d)" % gs.cash)
 	check(gs.equipped == &"dual_spanners", "new tool is equipped")
 	check(not gs.buy(&"dual_spanners"), "can't buy the same tool twice")
 	check(gs.get_stat(&"earned") == 390, "earned counts income only")

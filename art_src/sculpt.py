@@ -217,7 +217,7 @@ for k in range(18):
     tube('sinew' if k%2 else 'muscle',[(x,1,7.9),(x+.14,1.65,7.79),(x-.14,2.41,7.72),(x,2.77,7.33),(-6.5+(x+6.5)*.63,3.16,7.49)],[.14,.164,.15,.18,.091],10,5,.15)
 save('anatomy')
 
-# The Gullet. S0 is fixed. S1..4 pivot in Godot at alternating hips and shoulders.
+# The Gullet. Fuse the forms and bind them in gullet.py before export.
 stage=0
 # Upright pelvis, pinched waist, flared thorax and a split jaw on a distinct neck.
 bulb('bruise',(0,1.07,.015),(.264,.2,.18),.064,32)
@@ -234,17 +234,25 @@ for side in [-1,1]:
     for k in range(5):
         tube('sinew',[(.22*side,1.65,.07),((.235+.04*k)*side,1.85,.12),((.245+.057*k)*side,2,.11),((.21+.093*k)*side,R(2.04,2.32),.03)],[.064,.046,.021,.001],10,6,.11)
     for k in range(3):
-        bulb('amber',(.194*side,2.068+k*.061,-.209),(.03,.026,.034),.02)
-        bulb('pupil',(.194*side,2.068+k*.061,-.238),(.009,.022,.008),0)
-bulb('void',(0,2.05,-.22),(.193,.308,.102),.025,36)
+        x=(.228-.011*k*k)*side
+        y=2.044+.074*k+side*.013
+        radius=[.024,.037,.019][k]
+        bulb('muscle',(x,y,-.301),(.05,.052,.062),.12)
+        bulb('amber',(x,y,-.352),(radius,radius*.8,.031),.02)
+        bulb('pupil',(x,y,-.38),(.008,radius*.68,.008),0)
+        tube('sinew',[(x-.038*side,y+.038,-.338),(x+.013*side,y+radius*.72,-.37),
+                      (x+.043*side,y-.018,-.314),(.144*side,y-.116,-.168)],[.02,.012,.027,.043])
+bulb('void',(0,2.05,-.255),(.17,.281,.083),.025,36)
 def maw(a,r,h):
-    return (.182*cos(a)*r,2.049+.299*sin(a)*r,-.293-h+.021*sin(a*3))
+    return (.182*cos(a)*r,2.049+.299*sin(a)*r,-.313-h+.015*sin(a*3))
 for i in range(6):
     tube('sinew' if i%2 else 'muscle',[maw(k*tau/40,.69+i*.08,.027*sin(k*.93+i)) for k in range(41)],.033,10,3,.16)
 for n,r in [(28,1),(19,.74)]:
     for i in range(n):
-        a=i*tau/n
-        tube('enamel',[maw(a,r,.008),maw(a,r-.09,.069),maw(a+.12,r*R(.33,.66),.046)],[.025,.016,.001],9,5)
+        a=(i+.27*sin(i*17.3))*tau/n
+        w=.021+.006*sin(i*4.2)
+        reach=.071+.02*sin(i*1.73)
+        tube('enamel',[maw(a,r,.008),maw(a,r-.09,reach),maw(a+.19*sin(i),r*R(.21,.72),.046)],[w,w*.64,.001],9,5)
 for side in [-1,1]:
     stage=1 if side<0 else 3
     def limb(mat,path,width):
@@ -264,7 +272,57 @@ for side in [-1,1]:
     for i in range(4):
         z=-.24+.04*i
         limb('bone',[(.449,.818,z),(.45+i*.011,.71,z-.014),(.403+i*.022,.6+.019*i,z),(.357+i*.018,.583+.019*i,z+.027)],[.027,.021,.013,.001])
-save('gullet')
+# Slung trapezius, deep abdominal folds, collar webbing and dorsal column.
+stage=0
+for i in range(13):
+    y=1.025+i*.067
+    bulb('bone',(.023*sin(9*y),y,.165+.073*sin(4.5*(y-1))),(.052,.055,.073),.11)
+for side in [-1,1]:
+    limb('muscle',[(.063,2.14,.009),(.136,1.899,.012),(.322,1.759,.031),(.426,1.681,.009)],
+        [.145,.116,.119,.091])
+    limb('sinew',[(.118,1.157,.009),(.178,1.355,.004),(.275,1.532,-.032),(.38,1.688,.059)],
+        [.066,.067,.096,.085])
+    for i in range(4):
+        y=1.097+i*.076
+        limb('muscle',[(.167,y+.067,-.035),(.108,y,-.136),(.034,y-.022,-.167)],[.049,.058,.032])
+    for i in range(6):
+        # Long fascial folds join the collar to the jaw.
+        limb('sinew',[(.093+i*.023,2.08,-.138),(.115+i*.024,1.863,-.128+i*.024),
+             (.167+i*.035,1.74,-.153+i*.025),(.047+i*.035,1.57,-.174+i*.018)],
+             [.04,.037,.034,.024])
+    for i in range(5):
+        x=.215+i*.045
+        h=2.28-i*.06+.08*side
+        limb('muscle',[(x*.7,1.73,.082),(x,1.84,.093),(x+.03,h-.095,.184),(x+.055,h,.21)],
+            [.096,.052,.026,.003])
+    # Tendons over the backs of the hands, scabbed knuckles and hooked nails.
+    for i in range(4):
+        z=-.24+.04*i
+        limb('sinew',[(.459,.965,-.139),(.486,.817,z),(.45+i*.011,.71,z-.014)],[.021,.025,.02])
+        limb('enamel',[(.413+i*.022,.632+.019*i,z),(.386+i*.021,.58+.019*i,z+.01),(.323+i*.023,.542+.019*i,z+.055)],[.019,.014,.001])
+    for i in range(42):
+        y=R(1.39,1.83)
+        x=R(.28,.445)
+        size=R(.015,.047)
+        bulb('muscle',(x*side,y,.02+R(.006,.073)),(size*.91,size,size*.94),.17,10)
+    for i in range(9):
+        z=R(-.057,.13)
+        y=R(1.55,1.77)
+        x=R(.367,.473)
+        limb('sinew',[(x,y,z),(x+.014,y-.114,z+.03),(x+.012,y-R(.15,.32),z+.061)],[.03,.015,.002])
+# Teeth erupt from uneven sockets. Thin wet strands bridge the lower maw.
+for i in range(34):
+    a=tau*i/34
+    bulb('muscle',maw(a,1.,.01),(.036,.034,.044),.13,14)
+for i in range(10):
+    a=R(.55,2.6)
+    x,y,z=maw(a,.74,.055)
+    tube('slime',[(x,y,z),(x*.89,y-.12,z+.016),maw(-a,.74,.048)],[.008,.0015,.004],6)
+import sys
+sys.path.insert(0,os.path.abspath('art_src'))
+from gullet import finish
+finish(geo, os.path.join(out,'gullet.glb'))
+
 
 # Hand tools. In local coordinates the working end is forward (-Z).
 stage=0

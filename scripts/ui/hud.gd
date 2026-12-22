@@ -218,6 +218,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Playtest.visible:
+		return
 	if event.is_action_pressed(&"pause"):
 		if pause.visible and controls.visible:
 			_show_controls(false)
@@ -555,7 +557,7 @@ func _build_pause(root: Control) -> void:
 	for data in [["ACTION","KEYS","PAD"],["Move","WASD / arrows","Left stick"],["Look","Mouse","Right stick"],
 			["Sprint","Shift","L3"],["Jump","Space","A"],["Unbolt","Hold LMB","Hold RT"],
 			["Use / lift","E / F","X"],["Drop / throw","Q / RMB","B / RB"],["Tools","1–6 / wheel","D-pad L/R"],
-			["Coffee","R","Y"],["Overdrive","T","LB"],["Goals","H","—"],["Fullscreen","F11","—"],["Pause","Esc / P","Start"]]:
+			["Coffee","R","Y"],["Overdrive","T","LB"],["Goals","H","—"],["Fullscreen","F11","—"],["Pause","Esc / P","Start"],["Report / ZIP","F9 / F10","—"]]:
 		var row := HBoxContainer.new()
 		controls.add_child(row)
 		for i in 3:

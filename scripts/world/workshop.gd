@@ -115,6 +115,8 @@ func _ready() -> void:
 		GameState.save_game(save_path)  # day 1, before the first shift: what a failure reloads
 	sync_gofers()
 	GameState.shift_started.connect(_on_shift_started)
+	if use_save:
+		Playtest.watch(self)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

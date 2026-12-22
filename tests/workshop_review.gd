@@ -22,7 +22,7 @@ func _run() -> void:
 		GameState.quota_index = i * 2
 		GameState.day = 1 + i * 2
 		if i > 0:
-			GameState.stats[&"crushed"] = [0,3,9,20,35,54,77,104,138][i]
+			GameState.stats[&"crushed"] = [0,2,7,18,35,54,77,104,138][i]
 			for j in 3:
 				ws.cars[j].queue_free()
 				ws.spawn_car(j, [], Workshop.CAR_COLORS[j], false)

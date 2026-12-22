@@ -1,4 +1,4 @@
-ELDRITCH ENGINE CO.    /    0.7.2    /    WINDOWS x64
+ELDRITCH ENGINE CO.    /    0.8.0    /    WINDOWS x64
 Extract the whole folder. Keep EldritchEngineCo.exe and EldritchEngineCo.pck together.
 Choose New Game or Continue. Clock in at the Workshop before starting work.
 
@@ -17,3 +17,17 @@ cars. Refit them under Fleet.
 
 This edition saves separately from the eight-area game. Clock out before
 quitting to keep the current shift. Open Pause > Controls for all bindings.
+
+PLAYTESTING
+Press F9 to freeze the game and capture the current frame. Write a note,
+leave it blank for a screenshot alone, or untick Include screenshot for
+a note alone. F9 saves and resumes. Esc cancels.
+
+F10 saves any open report, updates the session ZIP and shows it in Explorer.
+An active shift pauses while you find the file. Send the ZIP as-is for review.
+The ZIP also updates on normal exit. Nothing uploads automatically.
+
+One session per launch. Local files are under
+%APPDATA%\Godot\app_userdata\Wrecker Rooms - The Workshop\playtests
+They include earnings, purchases, gameplay events, report context and only
+the game screenshots you choose to save. You can delete old sessions here.
