@@ -121,7 +121,10 @@ func _ready() -> void:
 	add_child(music)
 	music.stream = preload("res://assets/score/DeadRelay.ogg")
 	music.volume_db = -6. + linear_to_db(Sfx.get_volume(&"Music"))
-	music.play()
+	music.tree_exiting.connect(music.stop)
+	# Avoid a live looping stream during forced headless test shutdown.
+	if DisplayServer.get_name() != "headless":
+		music.play()
 
 
 func _button(menu: VBoxContainer, caption: String, action: Callable, counter := "") -> Button:
